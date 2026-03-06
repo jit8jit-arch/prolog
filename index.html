@@ -1,0 +1,3218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProLog — Procurement Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* ══════════════════════ CSS VARIABLES ══════════════════════ */
+:root {
+  --bg:#0b0f1a; --bg2:#111827; --bg3:#1a2234; --card:#161d2e;
+  --border:#1e2d47; --border2:#2a3d5c; --border3:#3a5070;
+  --text:#e2e8f4; --text2:#8fa0bb; --text3:#4a6080; --text4:#2a4060;
+  --accent:#2563eb; --accent2:#3b82f6; --accent-dim:rgba(37,99,235,0.12);
+  --accent-glow:rgba(59,130,246,0.25);
+  --gold:#d4a017; --gold-dim:rgba(212,160,23,0.12);
+  --font:'Inter',sans-serif; --mono:'JetBrains Mono',monospace;
+  --r:8px; --r2:12px; --r3:16px;
+  --sh:0 4px 24px rgba(0,0,0,0.5); --sh2:0 8px 40px rgba(0,0,0,0.6);
+  --tr:0.16s cubic-bezier(.4,0,.2,1);
+
+  /* Approval status */
+  --sa:#16a34a; --sa-bg:rgba(22,163,74,.12); --sa-bd:rgba(22,163,74,.3);
+  --sr:#d97706; --sr-bg:rgba(217,119,6,.12);  --sr-bd:rgba(217,119,6,.3);
+  --sp:#2563eb; --sp-bg:rgba(37,99,235,.12);  --sp-bd:rgba(37,99,235,.3);
+  --srej:#dc2626; --srej-bg:rgba(220,38,38,.12); --srej-bd:rgba(220,38,38,.3);
+  --sdel:#0d9488; --sdel-bg:rgba(13,148,136,.12); --sdel-bd:rgba(13,148,136,.3);
+  --scl:#6b7280; --scl-bg:rgba(107,114,128,.12); --scl-bd:rgba(107,114,128,.3);
+  --srs:#9333ea; --srs-bg:rgba(147,51,234,.12); --srs-bd:rgba(147,51,234,.3);
+  --slpo:#ea580c; --slpo-bg:rgba(234,88,12,.12); --slpo-bd:rgba(234,88,12,.3);
+  --spr:#0891b2; --spr-bg:rgba(8,145,178,.12); --spr-bd:rgba(8,145,178,.3);
+
+  /* MEP category */
+  --cm:#16a34a; --cm-bg:rgba(22,163,74,.08);
+  --ce:#d97706; --ce-bg:rgba(217,119,6,.08);
+  --cp:#2563eb; --cp-bg:rgba(37,99,235,.08);
+  --cc:#6b7280; --cc-bg:rgba(107,114,128,.08);
+  --cs:#9333ea; --cs-bg:rgba(147,51,234,.08);
+
+  /* Pool type heading colors */
+  --pt1:#1e4d8c; --pt2:#14607a; --pt3:#7c3a8c; --pt4:#0e6b5c; --pt5:#7a4f0e; --pt6:#5a1a1a;
+  /* PR status colours */
+  --spr-qs:#0891b2;   --spr-qs-bg:rgba(8,145,178,.12);
+  --spr-pur:#7c3a8c;  --spr-pur-bg:rgba(124,58,140,.12);
+  --spr-sk:#d97706;   --spr-sk-bg:rgba(217,119,6,.12);
+  --spr-appr:#16a34a; --spr-appr-bg:rgba(22,163,74,.12);
+  --spr-lpop:#ea580c; --spr-lpop-bg:rgba(234,88,12,.12);
+  /* LPO status colours */
+  --slpo-num:#ea580c;  --slpo-num-bg:rgba(234,88,12,.12);
+  --slpo-pi:#9333ea;   --slpo-pi-bg:rgba(147,51,234,.12);
+  --slpo-chq:#d4a017;  --slpo-chq-bg:rgba(212,160,23,.12);
+}{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+input,select,textarea,button{font-family:var(--font)}
+button{cursor:pointer;border:none;background:none;outline:none}
+a{color:inherit;text-decoration:none}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border3)}
+
+/* ══════ LAYOUT ══════ */
+.app{display:flex;flex-direction:column;min-height:100vh}
+
+/* ══════ TOPBAR ══════ */
+.topbar{
+  height:58px;display:flex;align-items:center;gap:14px;
+  padding:0 22px;background:var(--bg2);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:200;
+}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:800;white-space:nowrap}
+.logo-mark{
+  width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#fff
+}
+.logo span{color:var(--accent2)}
+.topbar-mid{flex:1;display:flex;align-items:center;gap:10px}
+.proj-pill{
+  display:flex;align-items:center;gap:8px;padding:6px 14px;
+  background:var(--bg3);border:1px solid var(--border);border-radius:20px;
+  cursor:pointer;transition:var(--tr);max-width:320px;
+}
+.proj-pill:hover{border-color:var(--accent2)}
+.proj-pill-name{font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.proj-pill-count{font-size:.7rem;background:var(--accent-dim);color:var(--accent2);border-radius:10px;padding:1px 8px;font-weight:600}
+.topbar-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
+
+/* ══════ BUTTONS ══════ */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:var(--r);font-size:.8rem;font-weight:600;transition:var(--tr);white-space:nowrap;border:none}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(37,99,235,.4)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);background:var(--bg3)}
+.btn-success{background:rgba(22,163,74,.15);color:#16a34a;border:1px solid rgba(22,163,74,.3)}
+.btn-success:hover{background:rgba(22,163,74,.25)}
+.btn-danger{background:rgba(220,38,38,.12);color:#dc2626;border:1px solid rgba(220,38,38,.3)}
+.btn-danger:hover{background:rgba(220,38,38,.22)}
+.btn-gold{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(212,160,23,.3)}
+.btn-gold:hover{background:rgba(212,160,23,.2)}
+.btn-sm{padding:5px 11px;font-size:.76rem}
+.btn-xs{padding:3px 8px;font-size:.72rem}
+.btn-icon{padding:7px 8px}
+
+/* ══════ MAIN ══════ */
+.main{flex:1;display:flex;flex-direction:column}
+
+/* ══════ HOME / PROJECTS VIEW ══════ */
+.view-home{padding:26px;max-width:1000px;margin:0 auto;width:100%}
+.home-hero{
+  background:linear-gradient(135deg,var(--pt1) 0%,#0f2545 100%);
+  border:1px solid rgba(37,99,235,.3);border-radius:var(--r3);
+  padding:36px 36px;margin-bottom:26px;position:relative;overflow:hidden
+}
+.home-hero::before{
+  content:'';position:absolute;right:-60px;top:-60px;
+  width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(37,99,235,.2) 0%,transparent 70%);pointer-events:none
+}
+.home-hero-title{font-size:1.7rem;font-weight:800;margin-bottom:8px}
+.home-hero-sub{font-size:.88rem;color:rgba(255,255,255,.6);max-width:500px;line-height:1.6}
+.home-hero-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.home-section-title{font-size:.78rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:14px}
+.projects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.project-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r2);
+  padding:18px;cursor:pointer;transition:var(--tr);position:relative
+}
+.project-card:hover{border-color:var(--accent2);transform:translateY(-2px);box-shadow:var(--sh)}
+.pc-top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.pc-icon{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;font-size:1rem;color:#fff;flex-shrink:0}
+.pc-info{flex:1;overflow:hidden}
+.pc-name{font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-sub{font-size:.72rem;color:var(--text3);margin-top:3px}
+.pc-actions{display:flex;gap:5px}
+.pc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-top:1px solid var(--border);padding-top:14px}
+.pc-stat{text-align:center}
+.pc-stat-n{font-size:1.1rem;font-weight:700}
+.pc-stat-l{font-size:.66rem;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-top:1px}
+.add-card{
+  background:transparent;border:2px dashed var(--border);border-radius:var(--r2);
+  padding:18px;cursor:pointer;transition:var(--tr);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:142px;color:var(--text3)
+}
+.add-card:hover{border-color:var(--accent2);color:var(--accent2)}
+.add-card i{font-size:1.6rem}
+.add-card span{font-size:.84rem;font-weight:600}
+
+/* ══════ LOG VIEW ══════ */
+.view-log{display:none;flex-direction:column;flex:1}
+.page-hdr{display:flex;align-items:flex-start;gap:16px;padding:20px 22px 0;flex-wrap:wrap}
+.page-hdr-left{flex:1;min-width:180px}
+.page-title{font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.page-badge{font-size:.7rem;background:var(--accent-dim);color:var(--accent2);border:1px solid rgba(37,99,235,.3);border-radius:20px;padding:2px 10px;font-weight:700}
+.proj-meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px}
+.meta-tag{font-size:.74rem;color:var(--text2)}
+.meta-tag b{color:var(--text);margin-right:4px}
+
+/* ══════ STATS ROW ══════ */
+.stats-row{display:flex;flex-direction:column;gap:10px;padding:14px 22px 4px}
+.stat-group{display:flex;flex-direction:column;gap:5px}
+.stat-group-label{
+  font-size:.62rem;font-weight:800;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.08em;
+  display:flex;align-items:center;gap:6px;
+}
+.stat-group-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.stat-cards{display:flex;gap:9px;flex-wrap:wrap}
+
+/* Stat card — clickable filter tile */
+.stat{
+  background:var(--card);border:1.5px solid var(--border);
+  border-radius:var(--r2);padding:12px 15px;
+  position:relative;overflow:hidden;
+  transition:all .18s cubic-bezier(.4,0,.2,1);
+  min-width:105px;cursor:pointer;user-select:none;
+}
+.stat::before{
+  content:'';position:absolute;inset:0;
+  background:var(--sc,var(--accent2));opacity:.04;
+  pointer-events:none;transition:opacity .18s;
+}
+.stat.clickable:hover{
+  border-color:var(--sc,var(--accent2));
+  transform:translateY(-2px);
+  box-shadow:0 6px 24px rgba(0,0,0,.35), 0 0 0 1px var(--sc,var(--accent2));
+}
+.stat:not(.clickable){cursor:default;}
+.stat:not(.clickable):hover{transform:none;box-shadow:none;border-color:var(--border)}
+
+/* Active (selected) state */
+.stat.active{
+  border-color:var(--sc,var(--accent2));
+  background:color-mix(in srgb, var(--sc,var(--accent2)) 18%, var(--card));
+  box-shadow:0 0 0 2px var(--sc,var(--accent2)), 0 6px 24px rgba(0,0,0,.4);
+}
+.stat.active::before{ opacity:.15; }
+.stat.active .stat-l{ color:var(--sc,var(--accent2)); }
+.stat-active-dot{
+  display:none; position:absolute; top:7px; right:8px;
+  width:7px;height:7px;border-radius:50%;
+  background:var(--sc,var(--accent2));
+  box-shadow:0 0 6px var(--sc,var(--accent2));
+  animation:pulse 1.4s infinite;
+}
+.stat.active .stat-active-dot{ display:block; }
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
+
+.stat-n{font-size:1.4rem;font-weight:800;color:var(--sc,var(--text));line-height:1}
+.stat-l{font-size:.63rem;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-top:3px}
+.stat-s{font-size:.67rem;color:var(--text2);margin-top:2px}
+
+/* Active filter banner below stats */
+.active-filter-banner{
+  display:none; align-items:center; gap:10px;
+  margin:0 22px 8px; padding:9px 14px;
+  background:linear-gradient(135deg,rgba(212,160,23,.12),rgba(37,99,235,.08));
+  border:1px solid rgba(212,160,23,.3); border-radius:var(--r2);
+  font-size:.78rem; font-weight:600; color:var(--gold);
+}
+.active-filter-banner.show{ display:flex; }
+.active-filter-banner i{ font-size:.8rem; }
+.active-filter-banner .afb-label{ flex:1; }
+.afb-clear{
+  background:rgba(212,160,23,.15); border:1px solid rgba(212,160,23,.3);
+  border-radius:6px; padding:3px 10px; font-size:.71rem; font-weight:700;
+  color:var(--gold); cursor:pointer; transition:var(--tr); white-space:nowrap;
+}
+.afb-clear:hover{ background:rgba(212,160,23,.3); }
+.afb-export-btns{ display:flex; gap:6px; }
+.afb-export-btn{
+  display:flex; align-items:center; gap:5px;
+  padding:4px 11px; border-radius:6px; font-size:.71rem; font-weight:700;
+  cursor:pointer; transition:var(--tr); border:1px solid;
+  white-space:nowrap;
+}
+.afb-export-btn.excel{
+  background:rgba(22,163,74,.12); border-color:rgba(22,163,74,.3); color:#16a34a;
+}
+.afb-export-btn.excel:hover{ background:rgba(22,163,74,.25); }
+.afb-export-btn.pdf{
+  background:rgba(220,38,38,.12); border-color:rgba(220,38,38,.3); color:#dc2626;
+}
+.afb-export-btn.pdf:hover{ background:rgba(220,38,38,.25); }
+.afb-export-btn.preview{
+  background:rgba(59,130,246,.12); border-color:rgba(59,130,246,.3); color:var(--accent2);
+}
+.afb-export-btn.preview:hover{ background:rgba(59,130,246,.25); }.stat:hover{border-color:var(--border2)}
+.stat::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--sc,var(--accent))}
+.stat-n{font-size:1.5rem;font-weight:800;color:var(--sc,var(--text));line-height:1}
+.stat-l{font-size:.67rem;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-top:3px}
+.stat-s{font-size:.7rem;color:var(--text2);margin-top:1px}
+
+/* ══════ POOL TYPE HEADER SECTION ══════ */
+.pool-section{margin:0 22px 0;border-radius:var(--r2);overflow:hidden;border:1px solid var(--border);background:var(--card)}
+.pool-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;cursor:pointer;user-select:none;transition:var(--tr);
+  background:linear-gradient(90deg,var(--ph-color,var(--pt1)) 0%,rgba(0,0,0,0) 60%);
+  border-bottom:1px solid var(--border)
+}
+.pool-header:hover{filter:brightness(1.08)}
+.pool-header-left{display:flex;align-items:center;gap:12px}
+.pool-header-icon{width:36px;height:36px;border-radius:8px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:1rem;color:#fff}
+.pool-header-title{font-size:.98rem;font-weight:700;color:#fff}
+.pool-header-meta{font-size:.74rem;color:rgba(255,255,255,.55);margin-top:2px}
+.pool-header-right{display:flex;align-items:center;gap:10px}
+.pool-toggle{color:rgba(255,255,255,.7);font-size:.85rem;transition:transform .25s}
+.pool-toggle.open{transform:rotate(180deg)}
+.pool-item-count{font-size:.74rem;background:rgba(255,255,255,.15);color:#fff;border-radius:12px;padding:2px 10px}
+
+.pool-body{display:none;padding:0}
+.pool-body.open{display:block}
+
+/* ══════ SUBSECTION (category group) ══════ */
+.sub-section{border-top:1px solid var(--border)}
+.sub-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 18px;background:var(--bg3);cursor:pointer;user-select:none;transition:var(--tr)
+}
+.sub-hdr:hover{background:rgba(255,255,255,.02)}
+.sub-hdr-left{display:flex;align-items:center;gap:10px}
+.sub-hdr-label{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.sub-hdr-dot{width:9px;height:9px;border-radius:50%}
+.sub-hdr-count{font-size:.7rem;color:var(--text3);background:var(--bg2);border-radius:10px;padding:1px 8px}
+.sub-hdr-actions{display:flex;gap:6px;align-items:center}
+.sub-toggle{color:var(--text3);font-size:.78rem;transition:transform .22s}
+.sub-toggle.open{transform:rotate(180deg)}
+
+.sub-body{display:none}
+.sub-body.open{display:block}
+
+/* ══════ ADD ITEMS DROPDOWN BAR ══════ */
+.add-items-bar{
+  padding:10px 18px;background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap
+}
+.add-items-label{font-size:.74rem;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.add-items-select{
+  padding:5px 28px 5px 10px;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--r);color:var(--text2);font-size:.78rem;cursor:pointer;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a6080'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;min-width:180px;
+  transition:var(--tr)
+}
+.add-items-select:focus{outline:none;border-color:var(--accent2)}
+.add-items-select option{background:var(--bg3)}
+.add-custom-btn{display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:var(--r);font-size:.76rem;font-weight:600;color:var(--text2);border:1px dashed var(--border);cursor:pointer;transition:var(--tr)}
+.add-custom-btn:hover{border-color:var(--accent2);color:var(--accent2)}
+
+/* ══════ PROCUREMENT TABLE ══════ */
+.table-wrap{overflow-x:auto;background:var(--card);position:relative}
+/* Sticky scrollbar always visible at top of viewport when table is in view */
+.table-scroll-track{
+  position:sticky; top:0; z-index:20;
+  overflow-x:auto; overflow-y:hidden;
+  background:var(--bg3); border-bottom:1px solid var(--border);
+  scrollbar-width:thin; scrollbar-color:var(--border2) transparent;
+  height:10px;
+}
+.table-scroll-track::-webkit-scrollbar{height:6px}
+.table-scroll-track::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.table-scroll-track::-webkit-scrollbar-track{background:transparent}
+.table-scroll-inner{height:1px} /* same width as table, set by JS */
+.table-wrap::-webkit-scrollbar{height:5px}
+.table-wrap::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.table-wrap::-webkit-scrollbar-track{background:var(--bg3)}
+.proc-table{width:100%;border-collapse:collapse;font-size:.78rem;min-width:1100px}
+.proc-table thead{position:sticky;top:0;z-index:5}
+.proc-table th{
+  padding:9px 11px;text-align:left;white-space:nowrap;
+  font-size:.67rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;
+  background:var(--bg3);border-bottom:1px solid var(--border);cursor:pointer;user-select:none
+}
+.proc-table th:hover{color:var(--text2)}
+.proc-table th.sort-asc::after{content:' ↑';color:var(--accent2)}
+.proc-table th.sort-desc::after{content:' ↓';color:var(--accent2)}
+.proc-table td{padding:9px 11px;border-bottom:1px solid rgba(30,45,71,.5);vertical-align:middle}
+.proc-table tbody tr:hover td{background:rgba(255,255,255,.018)}
+.proc-table tbody tr:last-child td{border-bottom:none}
+/* Category left border */
+.proc-table tr[data-cat="Mechanical"] td:first-child{border-left:3px solid var(--cm)}
+.proc-table tr[data-cat="Electrical"] td:first-child{border-left:3px solid var(--ce)}
+.proc-table tr[data-cat="Plumbing"] td:first-child{border-left:3px solid var(--cp)}
+.proc-table tr[data-cat="Civil"] td:first-child{border-left:3px solid var(--cc)}
+.proc-table tr[data-cat="Special Systems"] td:first-child{border-left:3px solid var(--cs)}
+.proc-table tr[data-cat="Pool Maintenance"] td:first-child{border-left:3px solid var(--sa)}
+
+.sn-c{text-align:center;color:var(--text3);font-family:var(--mono);font-size:.72rem;width:36px}
+.desc-c{font-weight:600;max-width:200px}
+.desc-c small{display:block;color:var(--text3);font-weight:400;font-size:.7rem;margin-top:1px}
+.ref-c{font-family:var(--mono);font-size:.7rem;color:var(--text3)}
+.qty-c{text-align:right;font-family:var(--mono)}
+.date-c{font-size:.72rem;color:var(--text2);white-space:nowrap}
+
+/* ══════ STATUS BADGES ══════ */
+.badge{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:2px 9px;font-size:.67rem;font-weight:700;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.b-approved{background:var(--sa-bg);color:var(--sa);border:1px solid var(--sa-bd)}
+.b-under-review{background:var(--sr-bg);color:var(--sr);border:1px solid var(--sr-bd)}
+.b-pending-submission{background:var(--sp-bg);color:var(--sp);border:1px solid var(--sp-bd)}
+.b-rejected{background:var(--srej-bg);color:var(--srej);border:1px solid var(--srej-bd)}
+.b-delivered{background:var(--sdel-bg);color:var(--sdel);border:1px solid var(--sdel-bd)}
+.b-closed{background:var(--scl-bg);color:var(--scl);border:1px solid var(--scl-bd)}
+.b-resubmission{background:var(--srs-bg);color:var(--srs);border:1px solid var(--srs-bd)}
+.b-lpo-issued{background:var(--slpo-bg);color:var(--slpo);border:1px solid var(--slpo-bd)}
+.b-pr-raised{background:var(--spr-bg);color:var(--spr);border:1px solid var(--spr-bd)}
+.b-cat-mech{background:var(--cm-bg);color:var(--cm)}
+.b-cat-elec{background:var(--ce-bg);color:var(--ce)}
+.b-cat-plumb{background:var(--cp-bg);color:var(--cp)}
+.b-cat-civil{background:var(--cc-bg);color:var(--cc)}
+.b-cat-special{background:var(--cs-bg);color:var(--cs)}
+.b-cat-pool{background:rgba(22,163,74,.08);color:#16a34a}
+
+/* Inline select for status in row */
+.status-sel{
+  padding:2px 22px 2px 8px;border-radius:20px;font-size:.67rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.03em;cursor:pointer;
+  appearance:none;border:1px solid currentColor;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='currentColor' opacity='.6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 6px center;
+  transition:var(--tr);outline:none
+}
+.status-sel.b-approved{background-color:var(--sa-bg)}
+.status-sel.b-under-review{background-color:var(--sr-bg)}
+.status-sel.b-pending-submission{background-color:var(--sp-bg)}
+.status-sel.b-rejected{background-color:var(--srej-bg)}
+.status-sel.b-delivered{background-color:var(--sdel-bg)}
+.status-sel.b-closed{background-color:var(--scl-bg)}
+.status-sel.b-resubmission{background-color:var(--srs-bg)}
+.status-sel.b-lpo-issued{background-color:var(--slpo-bg)}
+.status-sel.b-pr-raised{background-color:var(--spr-bg)}
+.status-sel option{background:var(--bg3);color:var(--text);font-weight:600}
+
+/* ══════ ROW ACTIONS ══════ */
+.row-acts{display:flex;gap:3px;justify-content:center}
+.act-btn{
+  width:26px;height:26px;border-radius:var(--r);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.72rem;transition:var(--tr);border:1px solid var(--border);color:var(--text3)
+}
+.act-btn:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.act-btn.edit:hover{color:var(--accent2);border-color:var(--accent2)}
+.act-btn.dup:hover{color:var(--sa);border-color:var(--sa)}
+.act-btn.del:hover{color:var(--srej);border-color:var(--srej)}
+
+/* ══════ TOOLBAR ══════ */
+.toolbar{display:flex;align-items:center;gap:8px;padding:14px 22px;flex-wrap:wrap}
+.srch-wrap{position:relative;flex:1;min-width:180px;max-width:300px}
+.srch-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:.78rem;pointer-events:none}
+.srch-inp{width:100%;padding:7px 10px 7px 30px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:.8rem;transition:var(--tr)}
+.srch-inp:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px var(--accent-dim)}
+.srch-inp::placeholder{color:var(--text3)}
+.flt-sel{padding:7px 26px 7px 11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text2);font-size:.78rem;cursor:pointer;transition:var(--tr);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='5'%3E%3Cpath d='M0 0l4.5 5L9 0z' fill='%234a6080'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+.flt-sel:focus{outline:none;border-color:var(--accent2)}
+.flt-sel option{background:var(--bg3)}
+.tb-right{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
+.active-ftags{padding:0 22px 12px;display:flex;gap:6px;flex-wrap:wrap}
+.ftag{display:inline-flex;align-items:center;gap:5px;background:var(--accent-dim);color:var(--accent2);border:1px solid rgba(37,99,235,.3);border-radius:20px;padding:3px 10px;font-size:.72rem;font-weight:600}
+.ftag-x{cursor:pointer;opacity:.7}
+.ftag-x:hover{opacity:1}
+
+/* ══════ DROPDOWN MENUS ══════ */
+.dd{position:relative;display:inline-block}
+.dd-menu{position:absolute;right:0;top:calc(100%+5px);z-index:300;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);min-width:168px;box-shadow:var(--sh);padding:5px;opacity:0;pointer-events:none;transform:translateY(-5px);transition:opacity .13s,transform .13s}
+.dd-menu.open{opacity:1;pointer-events:all;transform:none}
+.dd-item{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:var(--r);font-size:.8rem;color:var(--text2);cursor:pointer;transition:var(--tr);width:100%}
+.dd-item:hover{background:var(--bg3);color:var(--text)}
+.dd-item.dang{color:var(--srej)}
+.dd-item.dang:hover{background:rgba(220,38,38,.1)}
+.dd-sep{border-top:1px solid var(--border);margin:4px 0}
+
+/* ══════ MODALS ══════ */
+.ov{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px;opacity:0;pointer-events:none;transition:opacity .18s}
+.ov.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r3);width:100%;max-width:760px;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;transform:translateY(18px) scale(.98);transition:transform .22s cubic-bezier(.34,1.56,.64,1);box-shadow:var(--sh2)}
+.ov.open .modal{transform:none}
+.modal-hdr{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--border);flex-shrink:0}
+.modal-title{font-size:1rem;font-weight:700;flex:1}
+.modal-x{width:28px;height:28px;border-radius:var(--r);display:flex;align-items:center;justify-content:center;color:var(--text3);transition:var(--tr);background:transparent;font-size:.95rem}
+.modal-x:hover{background:var(--bg3);color:var(--text)}
+.modal-body{padding:22px;overflow-y:auto;flex:1}
+.modal-ftr{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:9px;flex-shrink:0}
+
+/* ══════ FORMS ══════ */
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fg-grid.g3{grid-template-columns:1fr 1fr 1fr}
+.fg.full{grid-column:1/-1}
+.fl{font-size:.7rem;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.fl .req{color:var(--srej);margin-left:2px}
+.fi,.fs,.fta{padding:8px 11px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-size:.84rem;transition:var(--tr);width:100%}
+.fi:focus,.fs:focus,.fta:focus{outline:none;border-color:var(--accent2);box-shadow:0 0 0 3px var(--accent-dim)}
+.fs{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%234a6080'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px}
+.fs option{background:var(--bg3)}
+.fta{resize:vertical;min-height:68px}
+.f-sec{grid-column:1/-1;font-size:.68rem;font-weight:800;color:var(--accent2);text-transform:uppercase;letter-spacing:.08em;padding-bottom:5px;border-bottom:1px solid var(--border);margin-top:4px}
+.f-div{grid-column:1/-1;border-top:1px solid var(--border)}
+
+/* ══════ PROJECT LIST IN MODAL ══════ */
+.proj-list{display:flex;flex-direction:column;gap:7px}
+.proj-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r2);border:1px solid var(--border);cursor:pointer;transition:var(--tr);background:var(--bg3)}
+.proj-item:hover{border-color:var(--accent2)}
+.proj-item.active{border-color:var(--accent2);background:var(--accent-dim)}
+.pi-icon{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#7c3aed);display:flex;align-items:center;justify-content:center;color:#fff;flex-shrink:0}
+.pi-info{flex:1;overflow:hidden}
+.pi-name{font-weight:600;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-sub{font-size:.7rem;color:var(--text3);margin-top:2px}
+
+/* ══════ CONFIRM ══════ */
+.confirm-modal{max-width:400px}
+.confirm-body{padding:28px;text-align:center}
+.confirm-icon{font-size:2.4rem;margin-bottom:12px}
+.confirm-title{font-size:1rem;font-weight:700;margin-bottom:8px}
+.confirm-msg{font-size:.83rem;color:var(--text2);line-height:1.5}
+
+/* ══════ TOAST ══════ */
+.toast-wrap{position:fixed;bottom:22px;right:22px;z-index:3000;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:9px;padding:11px 15px;border-radius:var(--r2);background:var(--bg2);border:1px solid var(--border);box-shadow:var(--sh);font-size:.82rem;color:var(--text);min-width:240px;max-width:340px;pointer-events:all;transform:translateX(110%);transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+.toast.show{transform:none}
+.toast.success{border-color:rgba(22,163,74,.4)}
+.toast.error{border-color:rgba(220,38,38,.4)}
+.toast.info{border-color:rgba(37,99,235,.4)}
+
+/* ══════ DASHBOARD ══════ */
+.view-dash{display:none;padding:22px}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:16px}
+.dash-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:18px}
+.dash-title{font-size:.7rem;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.bar-r{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.bar-l{font-size:.72rem;color:var(--text2);width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-t{flex:1;height:7px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.bar-f{height:100%;border-radius:4px;transition:width .7s cubic-bezier(.4,0,.2,1)}
+.bar-n{font-size:.7rem;font-family:var(--mono);color:var(--text3);width:22px;text-align:right}
+
+/* ══════ INLINE EDIT CELLS ══════ */
+.cell-edit {
+  position:relative; cursor:text; min-width:60px;
+}
+.cell-edit:hover .cell-val { opacity:.7; }
+.cell-edit .cell-val {
+  display:block; min-height:18px;
+  font-size:.78rem; color:var(--text2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  max-width:120px;
+  transition:opacity .12s;
+}
+.cell-edit .cell-val.empty { color:var(--text4); font-size:.72rem; }
+.cell-edit:hover::after {
+  content:'\f303';
+  font-family:'Font Awesome 6 Free'; font-weight:900;
+  position:absolute; right:2px; top:50%; transform:translateY(-50%);
+  font-size:.6rem; color:var(--accent2); opacity:.7; pointer-events:none;
+}
+/* active inline input */
+.inline-inp {
+  background:var(--bg3); border:1.5px solid var(--accent2);
+  border-radius:var(--r); color:var(--text);
+  font-size:.78rem; font-family:var(--font);
+  padding:3px 7px; width:100%; min-width:70px; max-width:130px;
+  box-shadow:0 0 0 3px var(--accent-dim);
+  outline:none;
+}
+.inline-inp[type=date] { max-width:140px; color-scheme:dark; }
+.inline-inp[type=number] { max-width:80px; text-align:right; }
+.inline-sel {
+  background:var(--bg3); border:1.5px solid var(--accent2);
+  border-radius:var(--r); color:var(--text);
+  font-size:.72rem; font-weight:700; font-family:var(--font);
+  padding:2px 22px 2px 8px; cursor:pointer;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%234a6080'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 6px center;
+  box-shadow:0 0 0 3px var(--accent-dim); outline:none;
+  text-transform:uppercase; letter-spacing:.03em;
+}
+/* date cell display */
+.date-pill {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:.72rem; color:var(--text2);
+  background:var(--bg3); border-radius:5px;
+  padding:2px 8px; border:1px solid var(--border);
+  cursor:pointer; transition:var(--tr); white-space:nowrap;
+}
+.date-pill:hover { border-color:var(--accent2); color:var(--accent2); }
+.date-pill.empty { color:var(--text4); background:transparent; border-color:transparent; border-style:dashed; }
+.date-pill.empty:hover { border-color:var(--accent2); color:var(--accent2); background:var(--bg3); }
+.date-pill i { font-size:.62rem; }
+/* qty cell */
+.qty-pill {
+  display:inline-block; font-family:var(--mono);
+  font-size:.78rem; color:var(--text2);
+  padding:1px 6px; border-radius:4px;
+  border:1px dashed transparent; cursor:pointer; min-width:32px; text-align:right;
+  transition:var(--tr);
+}
+.qty-pill:hover { border-color:var(--accent2); color:var(--accent2); background:var(--accent-dim); }
+.qty-pill.empty { color:var(--text4); }
+/* text pill */
+.txt-pill {
+  display:inline-block; font-size:.72rem; color:var(--text2);
+  padding:1px 6px; border-radius:4px;
+  border:1px dashed transparent; cursor:pointer;
+  transition:var(--tr); max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.txt-pill:hover { border-color:var(--accent2); color:var(--accent2); background:var(--accent-dim); }
+.txt-pill.empty { color:var(--text4); }
+/* pnd qty auto-calculated */
+.pnd-badge {
+  display:inline-block; font-family:var(--mono); font-size:.75rem;
+  padding:1px 7px; border-radius:4px;
+}
+.pnd-badge.warn { color:var(--sr); background:var(--sr-bg); }
+.pnd-badge.ok { color:var(--text3); }
+
+/* ══════ EMPTY STATE ══════ */
+.empty{padding:50px;text-align:center;color:var(--text3)}
+.empty i{font-size:2.2rem;opacity:.3;display:block;margin-bottom:12px}
+.empty p{font-size:.86rem}
+
+/* ══════ LOADING ══════ */
+.loader{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.loader.gone{display:none}
+.spin{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--accent2);border-radius:50%;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══════ FOOTER ══════ */
+.footer{text-align:center;padding:14px;font-size:.7rem;color:var(--text3);border-top:1px solid var(--border);background:var(--bg2)}
+.footer a{color:var(--accent2)}
+
+/* ══════ RESPONSIVE ══════ */
+@media(max-width:768px){
+  .topbar{padding:0 14px}
+  .logo .logo-text{display:none}
+  .page-hdr,.stats-row,.toolbar{padding-left:14px;padding-right:14px}
+  .pool-section{margin:0 14px 0}
+  .stats-row{flex-direction:row;flex-wrap:wrap}
+  .fg-grid{grid-template-columns:1fr}
+  .fg-grid.g3{grid-template-columns:1fr}
+  .proj-pill-name{max-width:120px}
+  .modal{max-height:96vh}
+  .btn .btn-txt{display:none}
+}
+@media(max-width:480px){
+  .stats-row{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .view-home{padding:14px}
+  .home-hero{padding:22px}
+}
+/* ══════ COMBINED PR / LPO CELL ══════ */
+.prlpo-cell {
+  display:flex; flex-direction:column; gap:4px; min-width:130px; position:relative;
+}
+.prlpo-top {
+  display:flex; align-items:center; gap:5px;
+}
+.prlpo-no {
+  font-family:var(--mono); font-size:.76rem; font-weight:700;
+  color:var(--text); cursor:pointer; padding:2px 8px;
+  border-radius:5px; border:1px solid var(--border); background:var(--bg3);
+  transition:var(--tr); white-space:nowrap; flex:1;
+}
+.prlpo-no:hover { border-color:var(--accent2); color:var(--accent2); background:var(--accent-dim); }
+.prlpo-no.empty { color:var(--text4); font-weight:400; font-style:italic; font-size:.7rem; }
+.prlpo-date-row {
+  display:flex; align-items:center; gap:5px; padding-left:2px;
+}
+.prlpo-cal-btn {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:.68rem; color:var(--text3); cursor:pointer;
+  padding:1px 7px; border-radius:4px; border:1px dashed transparent;
+  transition:var(--tr); white-space:nowrap; font-family:var(--font);
+}
+.prlpo-cal-btn i { font-size:.6rem; }
+.prlpo-cal-btn:hover { border-color:var(--accent2); color:var(--accent2); background:var(--accent-dim); }
+.prlpo-cal-btn.has-date { color:var(--text2); border-color:var(--border); background:var(--bg3); }
+.prlpo-cal-btn.has-date:hover { border-color:var(--accent2); color:var(--accent2); background:var(--accent-dim); }
+
+/* Assign button */
+.prlpo-assign-btn {
+  width:22px; height:22px; border-radius:5px; flex-shrink:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:.62rem; color:var(--text3); border:1px solid var(--border);
+  cursor:pointer; transition:var(--tr); background:transparent; opacity:0;
+}
+.prlpo-cell:hover .prlpo-assign-btn { opacity:1; }
+.prlpo-assign-btn:hover { background:var(--gold-dim); color:var(--gold); border-color:rgba(212,160,23,.5); transform:scale(1.1); }
+.prlpo-assign-btn[title]:hover::before {
+  content:attr(title); position:absolute; bottom:calc(100%+4px); right:0;
+  background:var(--bg2); border:1px solid var(--border); border-radius:5px;
+  font-size:.65rem; color:var(--text2); padding:3px 8px; white-space:nowrap; z-index:50;
+}
+
+/* ══════ ASSIGN MODAL ══════ */
+.assign-preview {
+  background:linear-gradient(135deg,rgba(212,160,23,.08),rgba(37,99,235,.06));
+  border:1px solid rgba(212,160,23,.3); border-radius:var(--r2);
+  padding:14px 16px; margin-bottom:16px;
+}
+.assign-preview-title { font-size:.68rem; font-weight:800; color:var(--gold); text-transform:uppercase; letter-spacing:.07em; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.assign-preview-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+.assign-prev-field { display:flex; flex-direction:column; gap:3px; }
+.assign-prev-label { font-size:.65rem; color:var(--text3); font-weight:700; text-transform:uppercase; letter-spacing:.05em; }
+.assign-prev-val { font-size:.82rem; font-weight:700; color:var(--text); font-family:var(--mono); }
+.assign-prev-val.empty-v { color:var(--text4); font-style:italic; font-weight:400; font-size:.75rem; font-family:var(--font); }
+
+.assign-fields-toggle { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.afield-chip {
+  display:flex; align-items:center; gap:5px;
+  padding:4px 11px; border-radius:20px; font-size:.73rem; font-weight:600;
+  border:1px solid var(--border); color:var(--text2); cursor:pointer; transition:var(--tr);
+  background:transparent; user-select:none;
+}
+.afield-chip:hover { border-color:var(--accent2); color:var(--accent2); }
+.afield-chip.on { background:var(--accent-dim); border-color:var(--accent2); color:var(--accent2); }
+.afield-chip.on::before { content:'✓ '; }
+
+.assign-scope-bar { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px; }
+.scope-chip {
+  padding:4px 12px; border-radius:20px; font-size:.74rem; font-weight:600;
+  border:1px solid var(--border); color:var(--text3); cursor:pointer; transition:var(--tr); background:transparent;
+}
+.scope-chip:hover { border-color:var(--border2); color:var(--text2); }
+.scope-chip.on { background:var(--bg3); border-color:var(--accent2); color:var(--accent2); }
+
+.assign-list-hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.assign-list-hdr label { font-size:.76rem; color:var(--text2); display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; }
+.assign-count-badge { font-size:.7rem; color:var(--text3); background:var(--bg3); border-radius:10px; padding:2px 9px; border:1px solid var(--border); }
+
+.assign-items-list { display:flex; flex-direction:column; gap:5px; max-height:300px; overflow-y:auto; }
+.assign-row {
+  display:flex; align-items:center; gap:10px;
+  padding:9px 13px; border-radius:var(--r); border:1px solid var(--border);
+  background:var(--bg3); transition:var(--tr); cursor:pointer;
+}
+.assign-row:hover { border-color:var(--border2); }
+.assign-row.checked { border-color:var(--accent2); background:var(--accent-dim); }
+.assign-row input[type=checkbox] { accent-color:var(--accent2); width:15px; height:15px; flex-shrink:0; cursor:pointer; }
+.assign-row-info { flex:1; overflow:hidden; }
+.assign-row-desc { font-size:.82rem; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.assign-row-meta { font-size:.69rem; color:var(--text3); margin-top:1px; }
+.assign-row-cur { font-size:.69rem; font-family:var(--mono); color:var(--text3); text-align:right; white-space:nowrap; flex-shrink:0; }
+.assign-row-cur.filled { color:var(--sr); }
+.assign-empty-msg { text-align:center; padding:20px; font-size:.82rem; color:var(--text3); }
+/* ══════ DRAG-DROP ASSIGN ══════ */
+.prlpo-cell[draggable=true] { cursor:grab; }
+.prlpo-cell[draggable=true]:active { cursor:grabbing; }
+.prlpo-cell.dragging { opacity:.45; outline:2px dashed var(--gold); outline-offset:2px; border-radius:6px; }
+.proc-table tr.drag-over td { background:rgba(212,160,23,.08) !important; outline:1px solid rgba(212,160,23,.3); }
+.drag-ghost-badge {
+  position:fixed; z-index:9999; pointer-events:none;
+  background:var(--gold-dim); border:1.5px solid rgba(212,160,23,.5);
+  border-radius:8px; padding:7px 14px; font-size:.78rem; font-weight:700;
+  color:var(--gold); box-shadow:var(--sh2); display:none;
+  white-space:nowrap; max-width:260px;
+}
+/* drag handle on cell hover */
+.prlpo-cell .drag-handle {
+  cursor:grab; color:var(--text4); font-size:.65rem;
+  opacity:0; transition:opacity .15s; padding:0 3px;
+}
+.prlpo-cell:hover .drag-handle { opacity:1; }
+
+/* ══════ SUPPLIER COMBO ══════ */
+.supp-combo { position:relative; }
+.supp-combo-inp {
+  width:100%; padding:8px 30px 8px 11px;
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--r); color:var(--text); font-size:.84rem;
+  transition:var(--tr);
+}
+.supp-combo-inp:focus { outline:none; border-color:var(--accent2); box-shadow:0 0 0 3px var(--accent-dim); }
+.supp-combo-arrow {
+  position:absolute; right:9px; top:50%; transform:translateY(-50%);
+  color:var(--text3); font-size:.7rem; cursor:pointer; pointer-events:all;
+  transition:transform .15s;
+}
+.supp-combo-arrow.open { transform:translateY(-50%) rotate(180deg); }
+.supp-dropdown {
+  position:absolute; top:calc(100%+4px); left:0; right:0; z-index:400;
+  background:var(--bg2); border:1px solid var(--border2); border-radius:var(--r2);
+  box-shadow:var(--sh2); max-height:220px; overflow-y:auto; display:none;
+}
+.supp-dropdown.open { display:block; }
+.supp-opt {
+  padding:8px 13px; font-size:.8rem; cursor:pointer; transition:var(--tr);
+  display:flex; flex-direction:column; gap:1px;
+}
+.supp-opt:hover { background:var(--bg3); color:var(--accent2); }
+.supp-opt-name { font-weight:600; }
+.supp-opt-origin { font-size:.68rem; color:var(--text3); }
+.supp-opt-divider { border-top:1px solid var(--border); margin:4px 0; }
+/* inline supplier pill in table — same style as txt-pill but wider */
+.supp-pill {
+  display:inline-flex; align-items:center; gap:5px;
+  font-size:.73rem; color:var(--text2); padding:2px 8px;
+  border-radius:5px; border:1px dashed var(--border); cursor:pointer;
+  transition:var(--tr); max-width:140px; overflow:hidden;
+  white-space:nowrap; text-overflow:ellipsis; background:var(--bg3);
+}
+.supp-pill:hover { border-color:var(--accent2); color:var(--accent2); background:var(--accent-dim); }
+.supp-pill.empty { color:var(--text4); background:transparent; border-style:dashed; }
+.supp-pill i { font-size:.6rem; flex-shrink:0; }
+
+/* ══════ FILTER ROW 2 (PR / LPO filters) ══════ */
+.toolbar2 {
+  display:flex; align-items:center; gap:8px;
+  padding:0 22px 10px; flex-wrap:wrap;
+}
+.toolbar2-label {
+  font-size:.68rem; font-weight:800; color:var(--text3);
+  text-transform:uppercase; letter-spacing:.07em; white-space:nowrap;
+}
+
+/* ══════ EXPORT PREVIEW MODAL ══════ */
+.prev-tabs { display:flex; gap:2px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:0; }
+.prev-tab {
+  padding:7px 16px; font-size:.78rem; font-weight:600; cursor:pointer;
+  border-radius:var(--r) var(--r) 0 0; color:var(--text3); border:1px solid transparent;
+  border-bottom:none; transition:var(--tr); background:transparent;
+}
+.prev-tab:hover { color:var(--text2); }
+.prev-tab.active { background:var(--card); border-color:var(--border); color:var(--text); margin-bottom:-1px; }
+.prev-pane { display:none; }
+.prev-pane.active { display:block; }
+.prev-proj-hdr {
+  background:linear-gradient(135deg,#0d2b55,#0e3d6e);
+  border-radius:var(--r2); padding:16px 20px; margin-bottom:14px;
+}
+.prev-proj-title { font-size:1rem; font-weight:800; color:#fff; margin-bottom:4px; }
+.prev-proj-meta { font-size:.74rem; color:rgba(255,255,255,.55); display:flex; gap:16px; flex-wrap:wrap; }
+.prev-section-hdr {
+  display:flex; align-items:center; gap:8px;
+  font-size:.78rem; font-weight:700; color:var(--text);
+  padding:8px 0; margin:10px 0 6px; border-bottom:1px solid var(--border);
+}
+.prev-table { width:100%; border-collapse:collapse; font-size:.73rem; min-width:600px; }
+.prev-table th {
+  background:var(--bg3); padding:6px 9px; text-align:left;
+  font-size:.65rem; font-weight:700; color:var(--text3);
+  text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+.prev-table td { padding:6px 9px; border-bottom:1px solid rgba(30,45,71,.4); }
+.prev-table tr:nth-child(even) td { background:rgba(255,255,255,.012); }
+.prev-table tr:hover td { background:rgba(255,255,255,.02); }
+.prev-scroll { overflow-x:auto; overflow-y:auto; max-height:340px; border:1px solid var(--border); border-radius:var(--r2); }
+.prev-summary-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-bottom:16px; }
+.prev-sum-card { background:var(--bg3); border:1px solid var(--border); border-radius:var(--r2); padding:12px; }
+.prev-sum-n { font-size:1.3rem; font-weight:800; }
+.prev-sum-l { font-size:.68rem; color:var(--text3); text-transform:uppercase; letter-spacing:.05em; margin-top:2px; }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div class="loader" id="loader"><div class="spin"></div><div style="font-size:.82rem;color:var(--text3)">Loading ProLog…</div></div>
+
+<div class="app" id="app" style="display:none">
+
+<!-- ══════════════════ TOPBAR ══════════════════ -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark"><i class="fas fa-water"></i></div>
+    <span class="logo-text">Pro<span>Log</span></span>
+  </div>
+  <div class="topbar-mid">
+    <div class="proj-pill" id="projPill" style="display:none" onclick="openProjsModal()">
+      <i class="fas fa-folder" style="color:var(--text3);font-size:.78rem"></i>
+      <span class="proj-pill-name" id="pillName">—</span>
+      <span class="proj-pill-count" id="pillCount">—</span>
+      <i class="fas fa-chevron-down" style="color:var(--text3);font-size:.68rem"></i>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <div class="dd">
+      <button class="btn btn-ghost btn-icon" onclick="toggleDD('navDD')" title="Menu"><i class="fas fa-grip-vertical"></i></button>
+      <div class="dd-menu" id="navDD">
+        <div class="dd-item" onclick="gotoView('log')"><i class="fas fa-table-list"></i> Procurement Log</div>
+        <div class="dd-item" onclick="gotoView('dash')"><i class="fas fa-chart-bar"></i> Dashboard</div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="openProjsModal()"><i class="fas fa-folder-open"></i> All Projects</div>
+      </div>
+    </div>
+    <button class="btn btn-ghost" onclick="openProjsModal()"><i class="fas fa-folder-open"></i><span class="btn-txt"> Projects</span></button>
+    <button class="btn btn-primary" id="addItemTopBtn" style="display:none" onclick="openAddItemModal()">
+      <i class="fas fa-plus"></i><span class="btn-txt"> Add Item</span>
+    </button>
+  </div>
+</header>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<main class="main" id="mainArea">
+
+<!-- HOME VIEW -->
+<div class="view-home" id="vHome">
+  <div class="home-hero">
+    <div class="home-hero-title">🏊 ProLog — Procurement Manager</div>
+    <div class="home-hero-sub">Manage procurement for Swimming Pools, Splash Pads, Jacuzzis & Water Features. Track approvals, deliveries, and generate professional reports.</div>
+    <div class="home-hero-actions">
+      <button class="btn btn-primary" onclick="openNewProjModal()"><i class="fas fa-plus"></i> New Project</button>
+      <button class="btn btn-ghost" style="color:#fff;border-color:rgba(255,255,255,.3)" onclick="openProjsModal()"><i class="fas fa-folder-open"></i> Open Project</button>
+    </div>
+  </div>
+  <div class="home-section-title">Your Projects</div>
+  <div class="projects-grid" id="projsGrid"></div>
+</div>
+
+<!-- LOG VIEW -->
+<div class="view-log" id="vLog">
+
+  <!-- Page header -->
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <div class="page-title">
+        <span id="logTitle">Procurement Log</span>
+        <span class="page-badge" id="logBadge">0 items</span>
+      </div>
+      <div class="proj-meta" id="logMeta"></div>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:flex-start">
+      <div class="dd">
+        <button class="btn btn-ghost" onclick="toggleDD('expDD')"><i class="fas fa-download"></i><span class="btn-txt"> Export</span><i class="fas fa-chevron-down" style="font-size:.65rem;margin-left:2px"></i></button>
+        <div class="dd-menu" id="expDD">
+          <div class="dd-item" onclick="openExportPreview()"><i class="fas fa-eye" style="color:var(--accent2)"></i> Preview & Export</div>
+          <div class="dd-sep"></div>
+          <div class="dd-item" onclick="exportExcel()"><i class="fas fa-file-excel" style="color:#16a34a"></i> Quick Excel</div>
+          <div class="dd-item" onclick="exportPDF()"><i class="fas fa-file-pdf" style="color:#dc2626"></i> Quick PDF</div>
+          <div class="dd-item" onclick="exportCSV()"><i class="fas fa-file-csv" style="color:#d97706"></i> Quick CSV</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost" onclick="openEditProjModal()"><i class="fas fa-pen"></i><span class="btn-txt"> Edit Project</span></button>
+      <button class="btn btn-primary" onclick="openAddItemModal()"><i class="fas fa-plus"></i><span class="btn-txt"> Add Item</span></button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row" id="statsRow"></div>
+
+  <!-- Active stat-filter banner -->
+  <div class="active-filter-banner" id="statFilterBanner">
+    <i class="fas fa-filter"></i>
+    <span class="afb-label" id="statFilterLabel">Filtered view</span>
+    <div class="afb-export-btns">
+      <span class="afb-export-btn preview" onclick="openExportPreview()"><i class="fas fa-eye"></i> Preview</span>
+      <span class="afb-export-btn excel" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Excel</span>
+      <span class="afb-export-btn pdf" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> PDF</span>
+    </div>
+    <span class="afb-clear" onclick="clearStatFilter()"><i class="fas fa-times"></i> Clear filter</span>
+  </div>
+
+  <!-- Toolbar row 1 -->
+  <div class="toolbar">
+    <div class="srch-wrap"><i class="fas fa-search"></i><input type="text" class="srch-inp" id="srchInp" placeholder="Search description, supplier, ref…" oninput="applyFilters()"></div>
+    <select class="flt-sel" id="fltApproval" onchange="applyFilters()">
+      <option value="">All Approval</option>
+      <option>APPROVED</option><option>UNDER REVIEW</option>
+      <option>PENDING SUBMISSION</option><option>REJECTED</option><option>RESUBMISSION</option>
+    </select>
+    <select class="flt-sel" id="fltPool" onchange="applyFilters()">
+      <option value="">All Pool Types</option>
+    </select>
+    <select class="flt-sel" id="fltCat" onchange="applyFilters()">
+      <option value="">All Categories</option>
+      <option>Mechanical</option><option>Electrical</option><option>Plumbing</option>
+      <option>Civil</option><option>Special Systems</option><option>Pool Maintenance</option>
+    </select>
+    <select class="flt-sel" id="fltDel" onchange="applyFilters()">
+      <option value="">All Delivery</option>
+      <option>DELIVERED</option><option>LPO ISSUED</option><option>PR RAISED</option>
+      <option>PARTIAL DELIVERY</option><option>CLOSED</option><option>PENDING</option>
+    </select>
+    <div class="tb-right">
+      <button class="btn btn-ghost btn-sm" onclick="clearFilters()"><i class="fas fa-times"></i> Clear</button>
+      <button class="btn btn-ghost btn-sm" onclick="expandAll()"><i class="fas fa-expand-alt"></i></button>
+      <button class="btn btn-ghost btn-sm" onclick="collapseAll()"><i class="fas fa-compress-alt"></i></button>
+    </div>
+  </div>
+  <!-- Toolbar row 2: PR / LPO / Supplier filters -->
+  <div class="toolbar2">
+    <span class="toolbar2-label"><i class="fas fa-filter" style="margin-right:4px"></i>PR/LPO:</span>
+    <select class="flt-sel" id="fltPR" onchange="applyFilters()">
+      <option value="">All PR Status</option>
+      <option>PR RAISED</option><option>WITH QS</option><option>WITH PURCHASE</option>
+      <option>WITH STORE KEEPER</option><option>APPROVED</option>
+      <option>LPO PENDING</option><option>CLOSED</option>
+    </select>
+    <select class="flt-sel" id="fltLPO" onchange="applyFilters()">
+      <option value="">All LPO Status</option>
+      <option>LPO NUMBER</option><option>LPO DATE</option>
+      <option>PROFORMA INVOICE SUBMITTED</option><option>CHEQUE PREPARATION</option>
+      <option>CLOSED</option><option>REJECTED</option>
+    </select>
+    <select class="flt-sel" id="fltSupplier" onchange="applyFilters()">
+      <option value="">All Suppliers</option>
+    </select>
+  </div>
+  <div class="active-ftags" id="activeFtags"></div>
+
+  <!-- Pool Sections -->
+  <div id="poolSections" style="display:flex;flex-direction:column;gap:12px;padding:0 22px 22px"></div>
+
+</div><!-- /vLog -->
+
+<!-- DASHBOARD VIEW -->
+<div class="view-dash" id="vDash">
+  <div class="page-hdr">
+    <div class="page-hdr-left">
+      <div class="page-title">Dashboard <span class="page-badge">Summary</span></div>
+    </div>
+  </div>
+  <div class="stats-row" id="dashStats"></div>
+  <div class="dash-grid" id="dashGrid"></div>
+</div>
+
+</main>
+
+<footer class="footer">ProLog — Procurement Management System &nbsp;·&nbsp; Built for construction professionals</footer>
+</div><!-- /app -->
+
+<!-- ═══════════════════════════ MODALS ═══════════════════════════ -->
+
+<!-- Projects modal -->
+<div class="ov" id="ovProjs">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-hdr">
+      <div class="modal-title"><i class="fas fa-folder-open" style="color:var(--accent2);margin-right:8px"></i>Projects</div>
+      <button class="modal-x" onclick="closeOv('ovProjs')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <div style="font-size:.8rem;color:var(--text3)" id="projsCountLbl"></div>
+        <button class="btn btn-primary btn-sm" onclick="closeOv('ovProjs');openNewProjModal()"><i class="fas fa-plus"></i> New Project</button>
+      </div>
+      <div class="proj-list" id="projList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- New/Edit Project modal -->
+<div class="ov" id="ovProj">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-hdr">
+      <div class="modal-title" id="projModalTitle">New Project</div>
+      <button class="modal-x" onclick="closeOv('ovProj')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="fg-grid">
+        <div class="fg full"><label class="fl">Project Name <span class="req">*</span></label><input type="text" class="fi" id="pf_name" placeholder="e.g. Palm Heights Residential Complex"></div>
+        <div class="fg"><label class="fl">Project Ref / Code</label><input type="text" class="fi" id="pf_ref" placeholder="e.g. WM/2025/001"></div>
+        <div class="fg"><label class="fl">Client</label><input type="text" class="fi" id="pf_client"></div>
+        <div class="fg"><label class="fl">Consultant</label><input type="text" class="fi" id="pf_consultant"></div>
+        <div class="fg"><label class="fl">Main Contractor</label><input type="text" class="fi" id="pf_contractor"></div>
+        <div class="fg"><label class="fl">Subcontractor / Prepared By</label><input type="text" class="fi" id="pf_preparedBy"></div>
+        <div class="fg"><label class="fl">Start Date</label><input type="date" class="fi" id="pf_startDate"></div>
+        <div class="fg"><label class="fl">Status</label>
+          <select class="fs" id="pf_status"><option>Active</option><option>On Hold</option><option>Completed</option><option>Cancelled</option></select>
+        </div>
+        <div class="fg full"><label class="fl">Notes</label><textarea class="fta" id="pf_notes" placeholder="Project notes…"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="closeOv('ovProj')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProj()"><i class="fas fa-save"></i> Save Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Item modal -->
+<div class="ov" id="ovItem">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title" id="itemModalTitle">Add Procurement Item</div>
+      <button class="modal-x" onclick="closeOv('ovItem')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="fg-grid">
+        <div class="f-sec">Basic Information</div>
+        <div class="fg"><label class="fl">Pool / System Type</label>
+          <select class="fs" id="if_poolType"><option value="">— Select Pool Type —</option></select>
+        </div>
+        <div class="fg"><label class="fl">MEP Category <span class="req">*</span></label>
+          <select class="fs" id="if_category">
+            <option value="">— Select —</option>
+            <option>Mechanical</option><option>Electrical</option><option>Plumbing</option>
+            <option>Civil</option><option>Special Systems</option><option>Pool Maintenance</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Submittal Ref No.</label><input type="text" class="fi" id="if_ref" placeholder="e.g. MS/001"></div>
+        <div class="fg"><label class="fl">Rev</label><input type="text" class="fi" id="if_rev" value="0"></div>
+        <div class="fg full"><label class="fl">Description of Material <span class="req">*</span></label><input type="text" class="fi" id="if_desc" placeholder="e.g. Sand Filter — Adult Pool"></div>
+        <div class="fg"><label class="fl">Manufacturer / Supplier</label>
+          <input type="text" class="fi" id="if_supplier" list="suppDatalist" placeholder="Type or select supplier…" autocomplete="off">
+          <datalist id="suppDatalist"></datalist>
+        </div>
+        <div class="fg"><label class="fl">System / Area</label><input type="text" class="fi" id="if_system" list="sysDatalist"><datalist id="sysDatalist"></datalist></div>
+
+        <div class="f-sec">Approval & Submission</div>
+        <div class="fg"><label class="fl">Approval Status</label>
+          <select class="fs" id="if_approval">
+            <option>PENDING SUBMISSION</option><option>UNDER REVIEW</option>
+            <option>APPROVED</option><option>REJECTED</option><option>RESUBMISSION</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Planned Date of Submission</label><input type="date" class="fi" id="if_planDate"></div>
+
+        <div class="f-sec">Quantities</div>
+        <div class="fg"><label class="fl">Est. Qty</label><input type="text" class="fi" id="if_estQty" placeholder="e.g. 1 or LS"></div>
+        <div class="fg"><label class="fl">Ordered Qty</label><input type="text" class="fi" id="if_ordQty"></div>
+
+        <div class="f-sec">Purchase Requisition</div>
+        <div class="fg"><label class="fl">PR Number</label><input type="text" class="fi" id="if_prNo"></div>
+        <div class="fg"><label class="fl">PR Date Raised</label><input type="date" class="fi" id="if_prDate"></div>
+        <div class="fg full"><label class="fl">PR Status</label>
+          <select class="fs" id="if_prStatus">
+            <option value="">— Not Raised —</option><option>PR RAISED</option><option>WITH QS</option>
+            <option>WITH PURCHASE</option><option>LPO PENDING</option><option>CLOSED</option>
+          </select>
+        </div>
+
+        <div class="f-sec">LPO & Delivery</div>
+        <div class="fg"><label class="fl">LPO Issue Date</label><input type="date" class="fi" id="if_lpoDate"></div>
+        <div class="fg"><label class="fl">LPO Number</label><input type="text" class="fi" id="if_lpoNo"></div>
+        <div class="fg"><label class="fl">Payment Status</label>
+          <select class="fs" id="if_payStatus">
+            <option value="">— Pending —</option><option>INVOICE SUBMITTED</option>
+            <option>PARTIAL PAYMENT</option><option>PAID</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Lead Time</label><input type="text" class="fi" id="if_lead" placeholder="e.g. 12 WEEKS"></div>
+        <div class="fg"><label class="fl">Expected Date On Site</label><input type="date" class="fi" id="if_expDate"></div>
+        <div class="fg"><label class="fl">Qty Delivered</label><input type="text" class="fi" id="if_delQty"></div>
+        <div class="fg"><label class="fl">Delivery Status</label>
+          <select class="fs" id="if_delStatus">
+            <option value="">— Pending —</option><option>PR RAISED</option><option>LPO ISSUED</option>
+            <option>DELIVERED</option><option>PARTIAL DELIVERY</option><option>CLOSED</option>
+          </select>
+        </div>
+        <div class="fg full"><label class="fl">Remarks</label><textarea class="fta" id="if_remarks"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="closeOv('ovItem')">Cancel</button>
+      <button class="btn btn-primary" id="saveItemBtn" onclick="saveItem()"><i class="fas fa-save"></i> Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="ov" id="ovConfirm">
+  <div class="modal confirm-modal">
+    <div class="modal-body confirm-body">
+      <div class="confirm-icon" id="cfmIcon">⚠️</div>
+      <div class="confirm-title" id="cfmTitle">Are you sure?</div>
+      <div class="confirm-msg" id="cfmMsg"></div>
+    </div>
+    <div class="modal-ftr" style="justify-content:center;gap:12px">
+      <button class="btn btn-ghost" onclick="closeOv('ovConfirm')">Cancel</button>
+      <button class="btn btn-danger" id="cfmOkBtn" onclick="doConfirm()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Item to Category modal -->
+<div class="ov" id="ovCustomItem">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-hdr">
+      <div class="modal-title">Add Custom Item to List</div>
+      <button class="modal-x" onclick="closeOv('ovCustomItem')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="fg-grid">
+        <div class="fg full"><label class="fl">Item Name <span class="req">*</span></label><input type="text" class="fi" id="customItemName" placeholder="e.g. Pressure Gauge"></div>
+        <div class="fg full"><label class="fl">Will be added to category: </label><div id="customItemCatLabel" style="font-size:.85rem;font-weight:700;color:var(--accent2);margin-top:4px"></div></div>
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="closeOv('ovCustomItem')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCustomItem()"><i class="fas fa-plus"></i> Add to List</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ EXPORT PREVIEW MODAL ════ -->
+<div class="ov" id="ovExportPreview">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-hdr">
+      <div class="modal-title"><i class="fas fa-eye" style="color:var(--accent2);margin-right:8px"></i>Export Preview</div>
+      <button class="modal-x" onclick="closeOv('ovExportPreview')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body" id="exportPreviewBody">
+      <!-- dynamically rendered -->
+    </div>
+    <div class="modal-ftr" style="gap:10px;flex-wrap:wrap">
+      <button class="btn btn-ghost" onclick="closeOv('ovExportPreview')">Close</button>
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-success" onclick="exportExcel();closeOv('ovExportPreview')"><i class="fas fa-file-excel"></i> Download Excel</button>
+        <button class="btn btn-danger" onclick="exportPDF();closeOv('ovExportPreview')"><i class="fas fa-file-pdf"></i> Download PDF</button>
+        <button class="btn btn-ghost" onclick="exportCSV();closeOv('ovExportPreview')"><i class="fas fa-file-csv"></i> Download CSV</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Drag ghost badge -->
+<div class="drag-ghost-badge" id="dragGhost"></div>
+
+<!-- ════ ASSIGN PR / LPO MODAL ════ -->
+<div class="ov" id="ovAssign">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-hdr">
+      <div class="modal-title" id="assignTitle">
+        <i class="fas fa-share-nodes" style="color:var(--gold);margin-right:8px"></i>
+        Assign PR / LPO Details to Other Items
+      </div>
+      <button class="modal-x" onclick="closeOv('ovAssign')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+
+      <!-- What will be assigned -->
+      <div class="assign-preview">
+        <div class="assign-preview-title"><i class="fas fa-tag"></i> Values being assigned from source item</div>
+        <div class="assign-preview-grid" id="assignPreviewGrid"></div>
+      </div>
+
+      <!-- Which fields to assign -->
+      <div style="font-size:.69rem;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px">Choose which fields to apply:</div>
+      <div class="assign-fields-toggle" id="assignFieldsToggle"></div>
+
+      <!-- Scope filter -->
+      <div style="font-size:.69rem;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;margin-top:14px">Show items from:</div>
+      <div class="assign-scope-bar" id="assignScopeBar">
+        <button class="scope-chip on" data-scope="all" onclick="setScope(this,'all')">Entire Project</button>
+        <button class="scope-chip" data-scope="pool" onclick="setScope(this,'pool')">Same Pool Type</button>
+        <button class="scope-chip" data-scope="cat" onclick="setScope(this,'cat')">Same Category</button>
+      </div>
+
+      <!-- Items list -->
+      <div class="assign-list-hdr">
+        <label><input type="checkbox" id="assignSelectAll" onchange="assignToggleAll(this)"> Select all</label>
+        <span class="assign-count-badge" id="assignCountBadge">0 items</span>
+      </div>
+      <div class="assign-items-list" id="assignItemsList"></div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="closeOv('ovAssign')">Cancel</button>
+      <button class="btn btn-gold" onclick="applyAssign()" style="background:rgba(212,160,23,.15);color:var(--gold);border:1px solid rgba(212,160,23,.4)">
+        <i class="fas fa-check-double"></i> Apply to Selected Items
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   ProLog v2 — Full Application Logic
+═══════════════════════════════════════════════════════════════ */
+
+// ── POOL TYPE DEFINITIONS ──────────────────────────────────────
+const POOL_TYPES = [
+  { id:'sp-kids',   label:'Swimming Pool & Kids Pool',      icon:'🏊',  color:'#1e4d8c' },
+  { id:'sp-over',   label:'Swimming Pool — Overflow Type',  icon:'🌊',  color:'#14607a' },
+  { id:'sp-skim',   label:'Swimming Pool — Skimmer Type',   icon:'💧',  color:'#0e6b5c' },
+  { id:'jac',       label:'Jacuzzi',                        icon:'♨️',  color:'#7c3a8c' },
+  { id:'splash',    label:'Splash Pad',                     icon:'💦',  color:'#7a4f0e' },
+  { id:'sunken',    label:'Sunken Seating',                 icon:'🪑',  color:'#5a1a1a' },
+];
+
+
+// ── SUPPLIERS LIST ─────────────────────────────────────────────
+const SUPPLIERS = [
+  { name:'COSMOPLAST',       origin:'UAE'    },
+  { name:'CEPEX',            origin:'Spain'  },
+  { name:'FLUIDRA / ASTRAL', origin:'Spain'  },
+  { name:'AQUA',             origin:'Italy'  },
+  { name:'VENTANA',          origin:'UAE'    },
+  { name:'PROTEAM EUROPA',   origin:'Europa' },
+  { name:'WEATHER MAKER',    origin:'UAE'    },
+  { name:'UNITECH',          origin:'UAE'    },
+  { name:'SEA BREEZE',       origin:'UAE'    },
+  { name:'POWER ENERGY',     origin:'UAE'    },
+  { name:'RUPAM',            origin:'UAE'    },
+  { name:'EDGE',             origin:'UAE'    },
+  { name:'OMAN CABLES',      origin:'Oman'   },
+  { name:'DUCAB',            origin:'UAE'    },
+];
+
+// ── ITEM TEMPLATES PER CATEGORY ────────────────────────────────
+const ITEM_TEMPLATES = {
+  'Plumbing': {
+    label: 'Pipe, Fittings, Puddle Flanges & Valves',
+    items: ['Pipe & Fittings','Puddle Flanges','Valves']
+  },
+  'Mechanical': {
+    label: 'Equipment',
+    items: [
+      'Sand Filter','Multiport Valve — Automatic','Multiport Valve — Manual',
+      'Filter Pump','Feature Pump','Heat Cool Unit','Booster Pump','UV Unit',
+      'Auto Dosing Unit','Dosing Pumps','Chemical Tank','Manual Stirrer',
+      'Electric Stirrer','Maintenance Kit','Solenoid Valve'
+    ]
+  },
+  'Electrical': {
+    label: 'Electrical Items',
+    items: [
+      'U/W Lights','Control Panel','Isolator','Deck Box','Connection Box',
+      'Armoured Cables','Rubber Cables','Compression Glands','PG Glands',
+      'Cable Lugs','Cable Tie','Electric Trays','Electric Trunking',
+      'Electric PVC Conduit HD','Electric Conduit Coupler HD'
+    ]
+  },
+  'Civil': {
+    label: 'Accessories',
+    items: [
+      'Float Valve','Flexible Coupling','C Channel','L Angle','C Channel Shoe',
+      'Threaded Rod','Unifix','Rubber Clamp','U Clamp','Anti Vibration Pad',
+      'Go Bolt','Nut','Washer','Anchor Bolt','Labels and Stickers'
+    ]
+  },
+  'Pool Maintenance': {
+    label: 'Pool Maintenance',
+    items: ['Pool Maintenance Chemicals','Water Quality Test']
+  }
+};
+
+const CAT_ORDER = ['Plumbing','Mechanical','Electrical','Civil','Pool Maintenance'];
+const CAT_INFO = {
+  'Plumbing':        { color:'var(--cp)', dot:'#2563eb' },
+  'Mechanical':      { color:'var(--cm)', dot:'#16a34a' },
+  'Electrical':      { color:'var(--ce)', dot:'#d97706' },
+  'Civil':           { color:'var(--cc)', dot:'#6b7280' },
+  'Pool Maintenance':{ color:'var(--cs)', dot:'#9333ea' },
+  'Special Systems': { color:'var(--cs)', dot:'#9333ea' },
+};
+
+// ── STATE ──────────────────────────────────────────────────────
+const S = {
+  projects:[],
+  curProjId:null,
+  curView:'home',
+  sortCol:null, sortDir:'asc',
+  filters:{ search:'',approval:'',pool:'',cat:'',del:'',pr:'',lpo:'',supplier:'' },
+  editItemId:null, editProjId:null,
+  cfmCb:null,
+  customItemCtx:null, // { poolId, cat }
+  customExtraItems:{}, // key: cat -> extra item labels added by user
+};
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7) }
+
+// ── STORAGE ────────────────────────────────────────────────────
+function saveData(){ try{ localStorage.setItem('pl2_projs',JSON.stringify(S.projects)); localStorage.setItem('pl2_cur',S.curProjId||''); }catch(e){} }
+function loadData(){ try{ const d=localStorage.getItem('pl2_projs'); if(d) S.projects=JSON.parse(d); const c=localStorage.getItem('pl2_cur'); if(c) S.curProjId=c; }catch(e){} }
+
+function curProj(){ return S.projects.find(p=>p.id===S.curProjId)||null }
+
+// ── INIT ───────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  loadData();
+  document.getElementById('loader').classList.add('gone');
+  document.getElementById('app').style.display='flex';
+  // Populate pool type filter
+  const fp=document.getElementById('fltPool');
+  POOL_TYPES.forEach(pt=>{ const o=document.createElement('option'); o.value=pt.id; o.textContent=pt.label; fp.appendChild(o); });
+  // Populate pool type in item modal
+  const ips=document.getElementById('if_poolType');
+  POOL_TYPES.forEach(pt=>{ const o=document.createElement('option'); o.value=pt.id; o.textContent=pt.label; ips.appendChild(o); });
+
+  // Populate supplier datalist in item modal
+  const suppDL=document.getElementById('suppDatalist');
+  SUPPLIERS.forEach(s=>{ const o=document.createElement('option'); o.value=s.name; o.label=s.origin; suppDL.appendChild(o); });
+  // Populate supplier filter dropdown
+  const fltS=document.getElementById('fltSupplier');
+  SUPPLIERS.forEach(s=>{ const o=document.createElement('option'); o.value=s.name; o.textContent=s.name+' ('+s.origin+')'; fltS.appendChild(o); });
+
+  if(S.projects.length===0){ gotoView('home'); }
+  else if(S.curProjId&&curProj()){ gotoView('log'); }
+  else{ S.curProjId=null; gotoView('home'); }
+
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.dd')) document.querySelectorAll('.dd-menu.open').forEach(m=>m.classList.remove('open'));
+  });
+  document.querySelectorAll('.ov').forEach(ov=>{ ov.addEventListener('click',e=>{ if(e.target===ov) closeOv(ov.id); }); });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ document.querySelectorAll('.ov.open').forEach(o=>closeOv(o.id)); }
+    if((e.ctrlKey||e.metaKey)&&e.key==='n'){ e.preventDefault(); S.curView==='log'?openAddItemModal():openNewProjModal(); }
+  });
+});
+
+// ── VIEW ROUTING ───────────────────────────────────────────────
+function gotoView(v){
+  S.curView=v;
+  document.getElementById('vHome').style.display='none';
+  document.getElementById('vLog').style.display='none';
+  document.getElementById('vDash').style.display='none';
+  const addBtn=document.getElementById('addItemTopBtn');
+  const pill=document.getElementById('projPill');
+  if(v==='home'){ document.getElementById('vHome').style.display='block'; addBtn.style.display='none'; pill.style.display='none'; renderHome(); }
+  else if(v==='log'){ document.getElementById('vLog').style.display='flex'; addBtn.style.display=''; pill.style.display=''; updatePill(); renderLog(); }
+  else if(v==='dash'){ document.getElementById('vDash').style.display='block'; addBtn.style.display='none'; pill.style.display=''; updatePill(); renderDash(); }
+}
+
+function updatePill(){
+  const p=curProj(); if(!p) return;
+  document.getElementById('pillName').textContent=p.name;
+  document.getElementById('pillCount').textContent=(p.items||[]).length+' items';
+}
+
+// ── HOME ───────────────────────────────────────────────────────
+function renderHome(){
+  const g=document.getElementById('projsGrid');
+  let h='';
+  S.projects.forEach(p=>{
+    const it=p.items||[];
+    const ap=it.filter(i=>i.approval==='APPROVED').length;
+    const rv=it.filter(i=>i.approval==='UNDER REVIEW').length;
+    const pn=it.filter(i=>i.approval==='PENDING SUBMISSION').length;
+    const dl=it.filter(i=>i.delStatus==='DELIVERED').length;
+    h+=`<div class="project-card" onclick="selProj('${p.id}')">
+      <div class="pc-top">
+        <div class="pc-icon"><i class="fas fa-water"></i></div>
+        <div class="pc-info">
+          <div class="pc-name">${esc(p.name)}</div>
+          <div class="pc-sub">${esc(p.client||'No client')} ${p.ref?'· '+esc(p.ref):''}</div>
+        </div>
+        <div class="pc-actions" onclick="event.stopPropagation()">
+          <button class="act-btn edit" title="Edit" onclick="openEditProjModalById('${p.id}')"><i class="fas fa-pen"></i></button>
+          <button class="act-btn del" title="Delete" onclick="delProj('${p.id}')"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="pc-stats">
+        <div class="pc-stat"><div class="pc-stat-n">${it.length}</div><div class="pc-stat-l">Total</div></div>
+        <div class="pc-stat"><div class="pc-stat-n" style="color:var(--sa)">${ap}</div><div class="pc-stat-l">Approved</div></div>
+        <div class="pc-stat"><div class="pc-stat-n" style="color:var(--sr)">${rv}</div><div class="pc-stat-l">Review</div></div>
+        <div class="pc-stat"><div class="pc-stat-n" style="color:var(--sdel)">${dl}</div><div class="pc-stat-l">Delivered</div></div>
+      </div>
+    </div>`;
+  });
+  h+=`<div class="add-card" onclick="openNewProjModal()"><i class="fas fa-plus-circle"></i><span>Create New Project</span></div>`;
+  g.innerHTML=h;
+}
+
+function selProj(id){ S.curProjId=id; saveData(); gotoView('log'); }
+
+// ── LOG ────────────────────────────────────────────────────────
+function renderLog(){
+  const p=curProj(); if(!p){ gotoView('home'); return; }
+  document.getElementById('logTitle').textContent=p.name;
+  const meta=[
+    p.client&&`<span class="meta-tag"><b>Client:</b>${esc(p.client)}</span>`,
+    p.consultant&&`<span class="meta-tag"><b>Consultant:</b>${esc(p.consultant)}</span>`,
+    p.contractor&&`<span class="meta-tag"><b>Contractor:</b>${esc(p.contractor)}</span>`,
+    p.preparedBy&&`<span class="meta-tag"><b>Prepared by:</b>${esc(p.preparedBy)}</span>`,
+    p.ref&&`<span class="meta-tag"><b>Ref:</b>${esc(p.ref)}</span>`,
+  ].filter(Boolean);
+  document.getElementById('logMeta').innerHTML=meta.join('');
+  // Datalist for system field
+  const systems=[...new Set((p.items||[]).map(i=>i.system).filter(Boolean))];
+  const dl=document.getElementById('sysDatalist'); dl.innerHTML='';
+  systems.forEach(s=>{ const o=document.createElement('option'); o.value=s; dl.appendChild(o); });
+  renderStats(); renderSections(); setTimeout(initScrollTracks,80);
+}
+
+function renderStats(){
+  const p=curProj(); const it=p?(p.items||[]):[];
+  const n=it.length;
+  document.getElementById('logBadge').textContent=n+' items';
+
+  // Material Submission (Approval)
+  const msTotal=n;
+  const msAppr=it.filter(i=>i.approval==='APPROVED').length;
+  const msRev=it.filter(i=>i.approval==='UNDER REVIEW').length;
+  const msPend=it.filter(i=>i.approval==='PENDING SUBMISSION').length;
+  const msRej=it.filter(i=>i.approval==='REJECTED').length;
+  const msResub=it.filter(i=>i.approval==='RESUBMISSION').length;
+
+  // PR Status
+  const prRaised=it.filter(i=>i.prStatus==='PR RAISED').length;
+  const prQS=it.filter(i=>i.prStatus==='WITH QS').length;
+  const prPur=it.filter(i=>i.prStatus==='WITH PURCHASE').length;
+  const prSK=it.filter(i=>i.prStatus==='WITH STORE KEEPER').length;
+  const prAppr=it.filter(i=>i.prStatus==='APPROVED').length;
+  const prLPOP=it.filter(i=>i.prStatus==='LPO PENDING').length;
+  const prClosed=it.filter(i=>i.prStatus==='CLOSED').length;
+  const prTotal=it.filter(i=>i.prNo).length;
+
+  // LPO Status
+  const lpoNum=it.filter(i=>i.payStatus==='LPO NUMBER').length;
+  const lpoDate=it.filter(i=>i.payStatus==='LPO DATE').length;
+  const lpoPI=it.filter(i=>i.payStatus==='PROFORMA INVOICE SUBMITTED').length;
+  const lpoChq=it.filter(i=>i.payStatus==='CHEQUE PREPARATION').length;
+  const lpoClosed=it.filter(i=>i.payStatus==='CLOSED').length;
+  const lpoRej=it.filter(i=>i.payStatus==='REJECTED').length;
+  const lpoTotal=it.filter(i=>i.lpoNo).length;
+
+  // Delivery
+  const dlDel=it.filter(i=>i.delStatus==='DELIVERED').length;
+  const dlLPO=it.filter(i=>i.delStatus==='LPO ISSUED').length;
+  const dlPR=it.filter(i=>i.delStatus==='PR RAISED').length;
+  const dlPart=it.filter(i=>i.delStatus==='PARTIAL DELIVERY').length;
+  const dlClosed=it.filter(i=>i.delStatus==='CLOSED').length;
+
+  // Map: fid → {filterKey, filterVal}
+  const CARD_FILTER_MAP = {
+    'Approved':             {k:'approval', v:'APPROVED'},
+    'Under Review':         {k:'approval', v:'UNDER REVIEW'},
+    'Pending':              {k:'approval', v:'PENDING SUBMISSION'},
+    'Resubmission':         {k:'approval', v:'RESUBMISSION'},
+    'Rejected-ms':          {k:'approval', v:'REJECTED'},
+    'PR Raised':            {k:'pr',       v:'PR RAISED'},
+    'With QS':              {k:'pr',       v:'WITH QS'},
+    'With Purchase':        {k:'pr',       v:'WITH PURCHASE'},
+    'With Store Keeper':    {k:'pr',       v:'WITH STORE KEEPER'},
+    'PR Approved':          {k:'pr',       v:'APPROVED'},
+    'LPO Pending':          {k:'pr',       v:'LPO PENDING'},
+    'PR Closed':            {k:'pr',       v:'CLOSED'},
+    'LPO Number':           {k:'lpo',      v:'LPO NUMBER'},
+    'LPO Date':             {k:'lpo',      v:'LPO DATE'},
+    'Proforma Invoice':     {k:'lpo',      v:'PROFORMA INVOICE SUBMITTED'},
+    'Cheque Prep':          {k:'lpo',      v:'CHEQUE PREPARATION'},
+    'LPO Closed':           {k:'lpo',      v:'CLOSED'},
+    'LPO Rejected':         {k:'lpo',      v:'REJECTED'},
+    'Delivered':            {k:'del',      v:'DELIVERED'},
+    'LPO Issued':           {k:'del',      v:'LPO ISSUED'},
+    'Del PR Raised':        {k:'del',      v:'PR RAISED'},
+    'Partial':              {k:'del',      v:'PARTIAL DELIVERY'},
+    'Del Closed':           {k:'del',      v:'CLOSED'},
+  };
+
+  const activeF = S.filters;
+
+  const grp = (label, icon, cards) => {
+    const cardHtml = cards.filter(c=>c.v>0||c.always).map(c=>{
+      const fmap = c.fkey ? {k:c.fkey, v:c.fval} : CARD_FILTER_MAP[c.fid||c.l];
+      const isActive = fmap && activeF[fmap.k] === fmap.v;
+      const clickable = fmap && !c.noClick;
+      const clickAttr = clickable
+        ? `onclick="statCardClick('${fmap.k}','${fmap.v.replace(/'/g,"\'")}','${(c.l).replace(/'/g,"\'")}')"`
+        : '';
+      return `<div class="stat${isActive?' active':''}${clickable?' clickable':''}" style="--sc:${c.c}" title="${isActive?'Click to clear: ':'Filter by: '}${c.l}" ${clickAttr}>
+        <div class="stat-active-dot"></div>
+        <div class="stat-n">${c.v}</div>
+        <div class="stat-l">${c.l}</div>
+        <div class="stat-s">${pct(c.v,n)}</div>
+      </div>`;
+    }).join('');
+    return `<div class="stat-group">
+      <div class="stat-group-label"><span>${icon} ${label}</span></div>
+      <div class="stat-cards">${cardHtml||'<span style="font-size:.75rem;color:var(--text3);padding:6px 0">No data yet</span>'}</div>
+    </div>`;
+  };
+
+
+  document.getElementById('statsRow').innerHTML =
+    grp('Material Submittal', '📋', [
+      {v:msTotal, l:'Total Items',   c:'var(--accent2)', always:true, noClick:true},
+      {v:msAppr,  l:'Approved',      c:'var(--sa)',      fid:'Approved'},
+      {v:msRev,   l:'Under Review',  c:'var(--sr)',      fid:'Under Review'},
+      {v:msPend,  l:'Pending',       c:'var(--sp)',      fid:'Pending'},
+      {v:msResub, l:'Resubmission',  c:'var(--srs)',     fid:'Resubmission'},
+      {v:msRej,   l:'Rejected',      c:'var(--srej)',    fid:'Rejected-ms'},
+    ]) +
+    grp('PR Status', '📄', [
+      {v:prTotal,  l:'PR Total',         c:'var(--spr)',     always:true, noClick:true},
+      {v:prRaised, l:'PR Raised',        c:'var(--spr)',     fid:'PR Raised'},
+      {v:prQS,     l:'With QS',          c:'var(--spr-qs)',  fid:'With QS'},
+      {v:prPur,    l:'With Purchase',    c:'var(--spr-pur)', fid:'With Purchase'},
+      {v:prSK,     l:'With Store Keeper',c:'var(--spr-sk)',  fid:'With Store Keeper'},
+      {v:prAppr,   l:'PR Approved',      c:'var(--sa)',      fid:'PR Approved'},
+      {v:prLPOP,   l:'LPO Pending',      c:'var(--slpo)',    fid:'LPO Pending'},
+      {v:prClosed, l:'PR Closed',        c:'var(--scl)',     fid:'PR Closed'},
+    ]) +
+    grp('LPO Status', '🧾', [
+      {v:lpoTotal, l:'LPO Total',         c:'var(--slpo)',     always:true, noClick:true},
+      {v:lpoNum,   l:'LPO Number',        c:'var(--slpo-num)', fid:'LPO Number'},
+      {v:lpoDate,  l:'LPO Date',          c:'var(--slpo-num)', fid:'LPO Date'},
+      {v:lpoPI,    l:'Proforma Invoice',  c:'var(--slpo-pi)',  fid:'Proforma Invoice'},
+      {v:lpoChq,   l:'Cheque Prep',       c:'var(--slpo-chq)', fid:'Cheque Prep'},
+      {v:lpoClosed,l:'LPO Closed',        c:'var(--scl)',      fid:'LPO Closed'},
+      {v:lpoRej,   l:'LPO Rejected',      c:'var(--srej)',     fid:'LPO Rejected'},
+    ]) +
+    grp('Delivery', '🚚', [
+      {v:dlDel,    l:'Delivered',         c:'var(--sdel)',  fid:'Delivered'},
+      {v:dlLPO,    l:'LPO Issued',        c:'var(--slpo)',  fid:'LPO Issued'},
+      {v:dlPR,     l:'Del PR Raised',     c:'var(--spr)',   fid:'Del PR Raised'},
+      {v:dlPart,   l:'Partial',           c:'var(--sr)',    fid:'Partial'},
+      {v:dlClosed, l:'Del Closed',        c:'var(--scl)',   fid:'Del Closed'},
+    ]);
+}
+
+function pct(n,t){ return t?Math.round(n/t*100)+'%':'0%' }
+
+/* ── Sticky scroll track sync ─────────────────────────────────
+   Keeps the top sticky scrollbar and the actual table in sync.
+   Called by both elements' onscroll. Flag prevents loop.       */
+let _scrolling=false;
+function syncTableScroll(src, dir){
+  if(_scrolling) return; _scrolling=true;
+  const pool=src.closest('.sub-body')||src.closest('[id^="pbody-"]')||src.parentElement;
+  const track=pool?.querySelector('.table-scroll-track');
+  const wrap=pool?.querySelector('.table-wrap');
+  if(!track||!wrap){ _scrolling=false; return; }
+  if(dir===1) wrap.scrollLeft=src.scrollLeft;   // track→table
+  else        track.scrollLeft=src.scrollLeft;  // table→track
+  _scrolling=false;
+}
+
+/* After rendering, set each scroll-track inner width = table width */
+function initScrollTracks(){
+  document.querySelectorAll('.table-scroll-track').forEach(track=>{
+    const pool=track.closest('.sub-body')||track.closest('[id^="pbody-"]')||track.parentElement;
+    const tbl=pool?.querySelector('.proc-table');
+    const inner=track.querySelector('.table-scroll-inner');
+    if(tbl&&inner) inner.style.width=tbl.scrollWidth+'px';
+  });
+}
+// ── SECTIONS RENDER ─────────────────────────────────────────────
+function getFilteredItems(){
+  const p=curProj(); if(!p) return [];
+  let it=[...(p.items||[])];
+  const q=S.filters.search.toLowerCase();
+  if(q) it=it.filter(i=>[i.desc,i.supplier,i.ref,i.system,i.cat].some(v=>v&&v.toString().toLowerCase().includes(q)));
+  if(S.filters.approval) it=it.filter(i=>i.approval===S.filters.approval);
+  if(S.filters.pool) it=it.filter(i=>i.poolType===S.filters.pool);
+  if(S.filters.cat) it=it.filter(i=>i.cat===S.filters.cat);
+  if(S.filters.del) it=it.filter(i=>i.delStatus===S.filters.del);
+  if(S.filters.pr) it=it.filter(i=>i.prStatus===S.filters.pr);
+  if(S.filters.lpo) it=it.filter(i=>i.payStatus===S.filters.lpo);
+  if(S.filters.supplier) it=it.filter(i=>(i.supplier||'').toUpperCase()===S.filters.supplier.toUpperCase());
+  return it;
+}
+
+function renderSections(){
+  // Active filter tags
+  const af=document.getElementById('activeFtags');
+  const tags=[];
+  if(S.filters.search) tags.push({label:`"${S.filters.search}"`,key:'search'});
+  if(S.filters.approval) tags.push({label:S.filters.approval,key:'approval'});
+  if(S.filters.pool){ const pt=POOL_TYPES.find(p=>p.id===S.filters.pool); tags.push({label:pt?pt.label:S.filters.pool,key:'pool'}); }
+  if(S.filters.cat) tags.push({label:'Category: '+S.filters.cat,key:'cat'});
+  if(S.filters.del) tags.push({label:'Delivery: '+S.filters.del,key:'del'});
+  if(S.filters.pr) tags.push({label:'PR: '+S.filters.pr,key:'pr'});
+  if(S.filters.lpo) tags.push({label:'LPO: '+S.filters.lpo,key:'lpo'});
+  if(S.filters.supplier) tags.push({label:'Supplier: '+S.filters.supplier,key:'supplier'});
+  af.innerHTML=tags.map(t=>`<span class="ftag">${esc(t.label)}<span class="ftag-x" onclick="clearFilter('${t.key}')">✕</span></span>`).join('');
+
+  const filtItems=getFilteredItems();
+  const cont=document.getElementById('poolSections');
+  cont.innerHTML='';
+
+  POOL_TYPES.forEach(pt=>{
+    const ptItems=filtItems.filter(i=>i.poolType===pt.id);
+    const allPtItems=(curProj()?.items||[]).filter(i=>i.poolType===pt.id);
+    // Always show section if there are items or no filters applied
+    const hasItems=allPtItems.length>0;
+    if(!hasItems&&Object.values(S.filters).every(v=>!v)) return; // skip empty if no filters
+
+    const secEl=document.createElement('div');
+    secEl.className='pool-section';
+    secEl.id='sec-'+pt.id;
+
+    const isOpen=pt.open!==false; // default open
+    secEl.innerHTML=`
+    <div class="pool-header" style="--ph-color:${pt.color}" onclick="togglePoolSec('${pt.id}')">
+      <div class="pool-header-left">
+        <div class="pool-header-icon">${pt.icon}</div>
+        <div>
+          <div class="pool-header-title">${esc(pt.label)}</div>
+          <div class="pool-header-meta">${ptItems.length} item${ptItems.length!==1?'s':''} ${Object.values(S.filters).some(Boolean)?'(filtered) ':''}· ${allPtItems.length} total</div>
+        </div>
+      </div>
+      <div class="pool-header-right">
+        <span class="pool-item-count">${allPtItems.length} items</span>
+        <button class="btn btn-ghost btn-xs" onclick="event.stopPropagation();openAddItemModal('${pt.id}')" style="color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1)"><i class="fas fa-plus"></i> Add Item</button>
+        <i class="pool-toggle fas fa-chevron-down ${isOpen?'open':''}"></i>
+      </div>
+    </div>
+    <div class="pool-body ${isOpen?'open':''}" id="pbody-${pt.id}">
+      ${renderCatSubsections(pt.id, ptItems)}
+    </div>`;
+    cont.appendChild(secEl);
+  });
+
+  // If filtering and nothing matches
+  if(cont.children.length===0||filtItems.length===0){
+    if(Object.values(S.filters).some(Boolean)){
+      cont.innerHTML='<div class="empty"><i class="fas fa-filter"></i><p>No items match the current filters.</p></div>';
+    }
+  }
+}
+
+function renderCatSubsections(poolId, items){
+  let html='';
+  CAT_ORDER.forEach(cat=>{
+    const catItems=items.filter(i=>i.cat===cat);
+    const ci=CAT_INFO[cat]||{color:'var(--text3)',dot:'#888'};
+    const tpl=ITEM_TEMPLATES[cat];
+    // Get extra custom items for this cat
+    const extraKey=poolId+'__'+cat;
+    const extras=S.customExtraItems[extraKey]||[];
+    const allOptions=[...(tpl?tpl.items:[]),...extras];
+
+    html+=`<div class="sub-section">
+      <div class="sub-hdr" onclick="toggleSubSec('${poolId}','${cat}')">
+        <div class="sub-hdr-left">
+          <div class="sub-hdr-dot" style="background:${ci.dot}"></div>
+          <div class="sub-hdr-label" style="color:${ci.color}">${tpl?tpl.label:cat}</div>
+          <span class="sub-hdr-count">${catItems.length}</span>
+        </div>
+        <div class="sub-hdr-actions">
+          <i class="sub-toggle fas fa-chevron-down open" id="stog-${poolId}-${cat.replace(/\s/g,'_')}"></i>
+        </div>
+      </div>
+      <div class="sub-body open" id="sbody-${poolId}-${cat.replace(/\s/g,'_')}">
+        ${renderCatTable(poolId, cat, catItems)}
+        <!-- Add items bar -->
+        <div class="add-items-bar">
+          <span class="add-items-label"><i class="fas fa-plus"></i> Add:</span>
+          <select class="add-items-select" id="addSel-${poolId}-${cat.replace(/\s/g,'_')}" onchange="addItemFromDropdown('${poolId}','${cat}',this)">
+            <option value="">— Select item to add —</option>
+            ${allOptions.map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join('')}
+            <option value="__custom__">+ Add custom item…</option>
+          </select>
+          <button class="add-custom-btn" onclick="openCustomItemModal('${poolId}','${cat}')"><i class="fas fa-plus-circle"></i> Custom item</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+function renderCatTable(poolId, cat, items){
+  if(!items.length) return `<div style="padding:16px 18px;font-size:.78rem;color:var(--text3);font-style:italic">No items yet. Use the dropdown below to add items.</div>`;
+  return `<div class="table-scroll-track" onscroll="syncTableScroll(this,1)"><div class="table-scroll-inner"></div></div>
+  <div class="table-wrap" onscroll="syncTableScroll(this,0)">
+    <table class="proc-table" data-tbl="1">
+      <thead><tr>
+        <th class="sn-c">#</th>
+        <th>Ref</th><th style="width:36px">Rev</th>
+        <th onclick="sortBy('desc')" style="cursor:pointer;min-width:180px">Description ↕</th>
+        <th onclick="sortBy('supplier')" style="cursor:pointer">Supplier ↕</th>
+        <th onclick="sortBy('approval')" style="cursor:pointer">Approval ↕</th>
+        <th style="min-width:110px">Planned Date</th>
+        <th>Est.Qty</th><th>Ord.Qty</th><th>Pnd.Qty</th>
+        <th style="min-width:150px">PR No. + Date + Status</th>
+        <th style="min-width:150px">LPO No. + Date + Payment</th>
+        <th>Lead</th><th style="min-width:110px">Exp. Date</th>
+        <th>Del.Qty</th>
+        <th onclick="sortBy('delStatus')" style="cursor:pointer">Delivery ↕</th>
+        <th style="min-width:140px">Remarks</th>
+        <th style="width:84px;text-align:center">Actions</th>
+      </tr></thead>
+      <tbody>
+      ${items.map((item,idx)=>{
+        const pnd=calcPnd(item.estQty,item.ordQty);
+        return `<tr data-cat="${esc(item.cat||'')}" data-id="${item.id}">
+          <td class="sn-c">${idx+1}</td>
+          <td>${inlineTxt(item.id,'ref',item.ref,'Ref…','mono')}</td>
+          <td>${inlineTxt(item.id,'rev',item.rev,'0','mono',true)}</td>
+          <td style="font-weight:600;color:var(--text);max-width:200px">${esc(item.desc||'')}</td>
+          <td>${inlineSupplier(item.id, item.supplier)}</td>
+          <td>${makeStatusSel(item.id,'approval',item.approval||'PENDING SUBMISSION','approval')}</td>
+          <td>${inlineDate(item.id,'planDate',item.planDate)}</td>
+          <td style="text-align:right">${inlineQty(item.id,'estQty',item.estQty)}</td>
+          <td style="text-align:right">${inlineQty(item.id,'ordQty',item.ordQty)}</td>
+          <td style="text-align:right">${pnd!==null?`<span class="pnd-badge ${pnd>0?'warn':'ok'}">${pnd}</span>`:'<span class="pnd-badge ok">—</span>'}</td>
+          <td>${prLpoCell(item,'pr')}</td>
+          <td>${prLpoCell(item,'lpo')}</td>
+          <td>${inlineTxt(item.id,'lead',item.lead,'e.g. 12 WKS')}</td>
+          <td>${inlineDate(item.id,'expDate',item.expDate)}</td>
+          <td style="text-align:right">${inlineQty(item.id,'delQty',item.delQty)}</td>
+          <td>${makeStatusSel(item.id,'delStatus',item.delStatus||'','delivery')}</td>
+          <td>${inlineTxt(item.id,'remarks',item.remarks,'Remarks…','',false,true)}</td>
+          <td>
+            <div class="row-acts">
+              <button class="act-btn edit" title="Edit all fields" onclick="openEditItemModal('${item.id}')"><i class="fas fa-pen"></i></button>
+              <button class="act-btn dup" title="Duplicate" onclick="dupItem('${item.id}')"><i class="fas fa-copy"></i></button>
+              <button class="act-btn del" title="Delete" onclick="confirmDel('${item.id}')"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+/* ── Combined PR / LPO cell ─────────────────────────────────── */
+function prLpoCell(item, type){
+  const isPR = type==='pr';
+  const noField    = isPR ? 'prNo'     : 'lpoNo';
+  const dateField  = isPR ? 'prDate'   : 'lpoDate';
+  const statField  = isPR ? 'prStatus' : 'payStatus';
+  const statType   = isPR ? 'pr'       : 'pay';
+  const noVal      = item[noField]  || '';
+  const dateVal    = item[dateField] || '';
+  const statVal    = item[statField] || '';
+  const icon       = isPR ? 'fa-file-alt' : 'fa-file-invoice';
+  const prefix     = isPR ? 'PR' : 'LPO';
+  const assignType = isPR ? 'pr' : 'lpo';
+
+  const noDisplay  = noVal   || `Enter ${prefix} No…`;
+  const noEmpty    = !noVal;
+  const dateEmpty  = !dateVal;
+
+  return `<div class="prlpo-cell">
+    <div class="prlpo-top">
+      <span class="prlpo-no ${noEmpty?'empty':''}"
+        onclick="activateTxtCell(this,'${item.id}','${noField}','${esc(noVal)}','text','${prefix} Number…')"
+        title="Click to edit ${prefix} number">
+        <i class="fas ${icon}" style="font-size:.62rem;margin-right:3px;opacity:.6"></i>${esc(noDisplay)}
+      </span>
+      <button class="prlpo-assign-btn" title="Assign ${prefix} details to other items"
+        onclick="openAssignModal('${item.id}','${assignType}')">
+        <i class="fas fa-share-nodes"></i>
+      </button>
+    </div>
+    <div class="prlpo-date-row">
+      <span class="prlpo-cal-btn ${dateEmpty?'':'has-date'}"
+        onclick="activateDateCell(this,'${item.id}','${dateField}','${dateVal}')"
+        title="Click to set date">
+        <i class="fas fa-calendar-alt"></i>
+        ${dateEmpty ? `<span style="opacity:.5">Date</span>` : fmtD(dateVal)}
+      </span>
+      <span style="color:var(--border2);font-size:.65rem">·</span>
+      ${makeStatusSel(item.id, statField, statVal, statType)}
+    </div>
+  </div>`;
+}
+
+/* ── Drag-drop state ─────────────────────────────────────────── */
+const DRAG = { active:false, itemId:null, type:null };
+
+function prLpoCell(item, type){
+  const isPR      = type==='pr';
+  const noField   = isPR ? 'prNo'     : 'lpoNo';
+  const dateField = isPR ? 'prDate'   : 'lpoDate';
+  const statField = isPR ? 'prStatus' : 'payStatus';
+  const statType  = isPR ? 'pr'       : 'lpo';
+  const noVal     = item[noField]  || '';
+  const dateVal   = item[dateField] || '';
+  const statVal   = item[statField] || '';
+  const icon      = isPR ? 'fa-file-alt' : 'fa-file-invoice';
+  const prefix    = isPR ? 'PR' : 'LPO';
+  const noDisplay = noVal || `Enter ${prefix} No…`;
+  const noEmpty   = !noVal;
+  const dateEmpty = !dateVal;
+
+  // Show filled indicator
+  const hasFill   = noVal || statVal;
+  const fillDot   = hasFill ? `<span style="width:6px;height:6px;border-radius:50%;background:${isPR?'var(--spr)':'var(--slpo)'};flex-shrink:0;display:inline-block"></span>` : '';
+
+  return `<div class="prlpo-cell" draggable="true"
+    ondragstart="onPRLPODragStart(event,'${item.id}','${type}')"
+    ondragend="onPRLPODragEnd(event)"
+    ondragover="onPRLPODragOver(event)"
+    ondrop="onPRLPODrop(event,'${item.id}','${type}')"
+    ondragleave="onPRLPODragLeave(event)">
+    <div class="prlpo-top">
+      <i class="fas fa-grip-vertical drag-handle" title="Drag to copy ${prefix} details to another row"></i>
+      ${fillDot}
+      <span class="prlpo-no ${noEmpty?'empty':''}"
+        onclick="activateTxtCell(this,'${item.id}','${noField}','${esc(noVal)}','text','${prefix} Number…')"
+        title="Click to edit ${prefix} number">
+        ${esc(noDisplay)}
+      </span>
+      <button class="prlpo-assign-btn" title="Assign ${prefix} to multiple items"
+        onclick="event.stopPropagation();openAssignModal('${item.id}','${type}')">
+        <i class="fas fa-share-nodes"></i>
+      </button>
+    </div>
+    <div class="prlpo-date-row">
+      <span class="prlpo-cal-btn ${dateEmpty?'':'has-date'}"
+        onclick="activateDateCell(this,'${item.id}','${dateField}','${dateVal}')"
+        title="Click to set date">
+        <i class="fas fa-calendar-alt"></i>
+        ${dateEmpty ? `<span style="opacity:.45">Date</span>` : fmtD(dateVal)}
+      </span>
+      <span style="color:var(--border2);font-size:.6rem">·</span>
+      ${makeStatusSel(item.id, statField, statVal, statType)}
+    </div>
+  </div>`;
+}
+
+/* ── Drag-drop handlers ──────────────────────────────────────── */
+function onPRLPODragStart(e, itemId, type){
+  DRAG.active=true; DRAG.itemId=itemId; DRAG.type=type;
+  const p=curProj(); if(!p) return;
+  const item=(p.items||[]).find(i=>i.id===itemId); if(!item) return;
+  const prefix=type==='pr'?'PR':'LPO';
+  const no=type==='pr'?item.prNo:item.lpoNo;
+  const stat=type==='pr'?item.prStatus:item.payStatus;
+  const label=`${prefix}: ${no||'(no number)'} — ${stat||'No status'}`;
+  e.dataTransfer.effectAllowed='copy';
+  e.dataTransfer.setData('text/plain',label);
+  // Show ghost badge
+  const ghost=document.getElementById('dragGhost');
+  ghost.textContent=`📋 Drop to assign ${prefix}: ${no||'—'}`;
+  ghost.style.display='block';
+  document.addEventListener('dragover',moveDragGhost);
+  e.currentTarget.classList.add('dragging');
+}
+
+function moveDragGhost(e){
+  const g=document.getElementById('dragGhost');
+  g.style.left=(e.clientX+14)+'px'; g.style.top=(e.clientY-10)+'px';
+}
+
+function onPRLPODragEnd(e){
+  DRAG.active=false;
+  const ghost=document.getElementById('dragGhost');
+  ghost.style.display='none';
+  document.removeEventListener('dragover',moveDragGhost);
+  document.querySelectorAll('.dragging').forEach(el=>el.classList.remove('dragging'));
+  document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+}
+
+function onPRLPODragOver(e){
+  if(!DRAG.active) return;
+  e.preventDefault(); e.dataTransfer.dropEffect='copy';
+  const row=e.currentTarget.closest('tr');
+  if(row && row.dataset.id !== DRAG.itemId){
+    document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over'));
+    row.classList.add('drag-over');
+  }
+}
+
+function onPRLPODragLeave(e){
+  const row=e.currentTarget.closest('tr');
+  if(row) row.classList.remove('drag-over');
+}
+
+function onPRLPODrop(e, targetItemId, targetType){
+  e.preventDefault();
+  if(!DRAG.active || DRAG.itemId===targetItemId) return;
+  const p=curProj(); if(!p) return;
+  const src=(p.items||[]).find(i=>i.id===DRAG.itemId);
+  const tgt=(p.items||[]).find(i=>i.id===targetItemId);
+  if(!src||!tgt) return;
+
+  const type=DRAG.type;
+  if(type==='pr'){
+    tgt.prNo=src.prNo; tgt.prDate=src.prDate; tgt.prStatus=src.prStatus;
+  } else {
+    tgt.lpoNo=src.lpoNo; tgt.lpoDate=src.lpoDate; tgt.payStatus=src.payStatus;
+  }
+  saveData(); renderLog();
+  const prefix=type==='pr'?'PR':'LPO';
+  toast(`${prefix} details copied to row`, 'success');
+}
+
+/* ── Inline edit renderers ───────────────────────────────────── */
+function inlineDate(itemId, field, val){
+  const display = val ? fmtD(val) : 'Set date';
+  const isEmpty = !val;
+  return `<span class="date-pill ${isEmpty?'empty':''}" onclick="activateDateCell(this,'${itemId}','${field}','${val||''}')">
+    <i class="fas fa-calendar-alt"></i> ${display}
+  </span>`;
+}
+
+function inlineQty(itemId, field, val){
+  const isEmpty = !val && val!==0;
+  return `<span class="qty-pill ${isEmpty?'empty':''}" onclick="activateTxtCell(this,'${itemId}','${field}','${esc(val||'')}','number')" title="Click to edit">${isEmpty?'—':esc(String(val))}</span>`;
+}
+
+function inlineTxt(itemId, field, val, placeholder='', style='', small=false, italic=false){
+  const isEmpty = !val;
+  const extra = (italic?'font-style:italic;':'')+(small?'font-size:.7rem;':'');
+  return `<span class="txt-pill ${isEmpty?'empty':''}" style="${extra}" onclick="activateTxtCell(this,'${itemId}','${field}','${esc(val||'')}','text','${esc(placeholder)}')" title="Click to edit">${isEmpty?placeholder?`<span style="color:var(--text4);font-style:italic">${esc(placeholder)}</span>`:'—':esc(String(val))}</span>`;
+}
+
+/* ── Inline activation ───────────────────────────────────────── */
+function activateDateCell(el, itemId, field, currentVal){
+  // Replace the date pill with a date input
+  const inp = document.createElement('input');
+  inp.type = 'date'; inp.className = 'inline-inp'; inp.value = currentVal || '';
+  el.replaceWith(inp); inp.focus(); inp.click();
+  function commit(){
+    const newVal = inp.value;
+    inlineSave(itemId, field, newVal);
+    const newEl = document.createElement('span');
+    newEl.outerHTML; // trigger re-render
+    inp.replaceWith(createDatePillEl(itemId, field, newVal));
+    // update pnd if relevant
+    if(field==='planDate'||field==='expDate'||field==='prDate'||field==='lpoDate') refreshPndCell(itemId);
+  }
+  inp.addEventListener('change', commit);
+  inp.addEventListener('blur', ()=>{ setTimeout(commit,120); });
+  inp.addEventListener('keydown', e=>{ if(e.key==='Escape'){ inp.replaceWith(createDatePillEl(itemId,field,currentVal)); } if(e.key==='Enter') inp.blur(); });
+}
+
+function createDatePillEl(itemId, field, val){
+  const span = document.createElement('span');
+  span.className = 'date-pill'+((!val)?' empty':'');
+  span.innerHTML = `<i class="fas fa-calendar-alt"></i> ${val?fmtD(val):'Set date'}`;
+  span.onclick = ()=>activateDateCell(span, itemId, field, val);
+  return span;
+}
+
+function activateTxtCell(el, itemId, field, currentVal, inputType='text', placeholder=''){
+  const inp = document.createElement('input');
+  inp.type = inputType; inp.className = 'inline-inp';
+  if(inputType==='number') inp.type='text'; // use text to allow "LS" etc
+  inp.value = currentVal; inp.placeholder = placeholder;
+  el.replaceWith(inp); inp.focus(); inp.select();
+  function commit(){
+    const newVal = inp.value.trim();
+    inlineSave(itemId, field, newVal);
+    if(field==='estQty'||field==='ordQty'||field==='delQty') refreshPndCell(itemId);
+    const newEl = document.createElement('span');
+    if(inputType==='number'||field==='estQty'||field==='ordQty'||field==='delQty'){
+      newEl.className='qty-pill'+((!newVal)?' empty':'');
+      newEl.textContent = newVal||'—';
+      newEl.onclick=()=>activateTxtCell(newEl,itemId,field,newVal,'text',placeholder);
+    } else {
+      newEl.className='txt-pill'+((!newVal)?' empty':'');
+      newEl.innerHTML = newVal || (placeholder?`<span style="color:var(--text4);font-style:italic">${esc(placeholder)}</span>`:'—');
+      newEl.onclick=()=>activateTxtCell(newEl,itemId,field,newVal,'text',placeholder);
+    }
+    inp.replaceWith(newEl);
+  }
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Enter') inp.blur();
+    if(e.key==='Escape'){ inp.value=currentVal; inp.blur(); }
+  });
+}
+
+function inlineSave(itemId, field, val){
+  const p=curProj(); if(!p) return;
+  const item=(p.items||[]).find(i=>i.id===itemId); if(!item) return;
+  item[field] = val;
+
+  // ── AUTO-INHERIT: if a PR/LPO number is entered that already exists in project,
+  //    inherit that PR/LPO's date and status automatically ──────────────────────
+  if(field === 'prNo' && val){
+    const match = (p.items||[]).find(i => i.id !== itemId && i.prNo === val && (i.prStatus||i.prDate));
+    if(match){
+      if(match.prStatus && !item.prStatus) item.prStatus = match.prStatus;
+      if(match.prDate  && !item.prDate)   item.prDate   = match.prDate;
+      // Refresh the PR cell in DOM
+      const row = document.querySelector(`tr[data-id="${itemId}"]`);
+      if(row){ const tds=row.querySelectorAll('td'); if(tds[10]) tds[10].innerHTML = prLpoCell(item,'pr'); }
+      toast(`PR "${val}" — inherited status & date from existing row`, 'info');
+    }
+  } else if(field === 'lpoNo' && val){
+    const match = (p.items||[]).find(i => i.id !== itemId && i.lpoNo === val && (i.payStatus||i.lpoDate));
+    if(match){
+      if(match.payStatus && !item.payStatus) item.payStatus = match.payStatus;
+      if(match.lpoDate   && !item.lpoDate)   item.lpoDate   = match.lpoDate;
+      const row = document.querySelector(`tr[data-id="${itemId}"]`);
+      if(row){ const tds=row.querySelectorAll('td'); if(tds[11]) tds[11].innerHTML = prLpoCell(item,'lpo'); }
+      toast(`LPO "${val}" — inherited status & date from existing row`, 'info');
+    }
+  }
+
+  saveData();
+  if(field==='approval'||field==='delStatus') renderStats();
+  updatePill();
+}
+
+function refreshPndCell(itemId){
+  const p=curProj(); if(!p) return;
+  const item=(p.items||[]).find(i=>i.id===itemId); if(!item) return;
+  const pnd=calcPnd(item.estQty,item.ordQty);
+  // find the row and update pnd cell (10th td = index 9)
+  const row=document.querySelector(`tr[data-id="${itemId}"]`); if(!row) return;
+  const tds=row.querySelectorAll('td');
+  if(tds[9]){
+    tds[9].innerHTML=pnd!==null?`<span class="pnd-badge ${pnd>0?'warn':'ok'}">${pnd}</span>`:'<span class="pnd-badge ok">—</span>';
+  }
+}
+
+/* Central option definitions — single source of truth */
+const STATUS_OPTS = {
+  approval: ['PENDING SUBMISSION','UNDER REVIEW','APPROVED','REJECTED','RESUBMISSION'],
+  pr:  ['','PR RAISED','WITH QS','WITH PURCHASE','WITH STORE KEEPER','APPROVED','LPO PENDING','CLOSED'],
+  lpo: ['','LPO NUMBER','LPO DATE','PROFORMA INVOICE SUBMITTED','CHEQUE PREPARATION','CLOSED','REJECTED'],
+  pay: ['','INVOICE SUBMITTED','PARTIAL PAYMENT','PAID'],
+  delivery: ['','PR RAISED','LPO ISSUED','DELIVERED','PARTIAL DELIVERY','CLOSED'],
+};
+const STATUS_EMPTY_LABEL = {
+  approval:'PENDING SUBMISSION', pr:'— PR Status —', lpo:'— LPO Status —', pay:'— Payment —', delivery:'— Delivery —'
+};
+
+function makeStatusSel(itemId, field, val, type){
+  const opts = STATUS_OPTS[type] || STATUS_OPTS.delivery;
+  const bc = badgeClass(val, type);
+  const emptyLabel = STATUS_EMPTY_LABEL[type] || '—';
+  return `<select class="status-sel ${bc}" onchange="inlineStatusChange('${itemId}','${field}',this)">
+    ${opts.map(o=>`<option value="${o}" ${o===val?'selected':''}>${o||emptyLabel}</option>`).join('')}
+  </select>`;
+}
+
+function inlineStatusChange(itemId, field, sel){
+  const p=curProj(); if(!p) return;
+  const item=(p.items||[]).find(i=>i.id===itemId); if(!item) return;
+  const newVal = sel.value;
+  item[field] = newVal;
+  sel.className = 'status-sel ' + badgeClass(newVal);
+
+  // ── AUTO-SYNC: propagate to all rows sharing the same PR or LPO number ──
+  let syncCount = 0;
+  if(field === 'prStatus' && item.prNo){
+    // Update every item in project that has the same prNo
+    (p.items||[]).forEach(other => {
+      if(other.id !== itemId && other.prNo && other.prNo === item.prNo){
+        other.prStatus = newVal;
+        syncCount++;
+        // Update the select element in DOM if visible
+        const otherRow = document.querySelector(`tr[data-id="${other.id}"]`);
+        if(otherRow){
+          const sel2 = otherRow.querySelector(`select[onchange*="'prStatus'"]`);
+          if(sel2){ sel2.value = newVal; sel2.className = 'status-sel ' + badgeClass(newVal); }
+        }
+      }
+    });
+  } else if(field === 'payStatus' && item.lpoNo){
+    // Update every item that has the same lpoNo
+    (p.items||[]).forEach(other => {
+      if(other.id !== itemId && other.lpoNo && other.lpoNo === item.lpoNo){
+        other.payStatus = newVal;
+        syncCount++;
+        const otherRow = document.querySelector(`tr[data-id="${other.id}"]`);
+        if(otherRow){
+          const sel2 = otherRow.querySelector(`select[onchange*="'payStatus'"]`);
+          if(sel2){ sel2.value = newVal; sel2.className = 'status-sel ' + badgeClass(newVal); }
+        }
+      }
+    });
+  }
+
+  saveData();
+  if(field==='approval'||field==='delStatus') renderStats();
+  updatePill();
+  if(syncCount > 0){
+    const label = field==='prStatus' ? `PR "${item.prNo}"` : `LPO "${item.lpoNo}"`;
+    toast(`${label} → ${newVal} applied to ${syncCount+1} item${syncCount>0?'s':''}`, 'success');
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ASSIGN PR / LPO MODAL
+══════════════════════════════════════════════════════════════ */
+const ASSIGN_STATE = {
+  srcItemId: null,
+  type: null,       // 'pr' | 'lpo'
+  scope: 'all',
+  activeFields: [],  // which fields to copy
+};
+
+// Fields available for each type
+const PR_FIELDS  = [
+  { key:'prNo',     label:'PR Number' },
+  { key:'prDate',   label:'PR Date'   },
+  { key:'prStatus', label:'PR Status' },
+  { key:'approval', label:'Approval Status' },
+];
+const LPO_FIELDS = [
+  { key:'lpoNo',    label:'LPO Number' },
+  { key:'lpoDate',  label:'LPO Date'   },
+  { key:'payStatus',label:'Payment Status' },
+  { key:'prNo',     label:'PR Number (also)' },
+  { key:'prDate',   label:'PR Date (also)'   },
+  { key:'approval', label:'Approval Status'  },
+];
+
+function openAssignModal(itemId, type){
+  const p=curProj(); if(!p) return;
+  const src=(p.items||[]).find(i=>i.id===itemId); if(!src) return;
+  ASSIGN_STATE.srcItemId = itemId;
+  ASSIGN_STATE.type = type;
+  ASSIGN_STATE.scope = 'all';
+  const fieldDefs = type==='pr' ? PR_FIELDS : LPO_FIELDS;
+  ASSIGN_STATE.activeFields = fieldDefs.map(f=>f.key); // all on by default
+
+  // Title
+  document.getElementById('assignTitle').innerHTML =
+    `<i class="fas fa-share-nodes" style="color:var(--gold);margin-right:8px"></i>
+     Assign ${type.toUpperCase()} Details to Other Items`;
+
+  // Preview grid
+  const grid = document.getElementById('assignPreviewGrid');
+  grid.innerHTML = fieldDefs.map(f=>{
+    const val = src[f.key];
+    const display = f.key.includes('Date') ? (val?fmtD(val):'—') : (val||'—');
+    const isEmpty = !val;
+    return `<div class="assign-prev-field">
+      <div class="assign-prev-label">${f.label}</div>
+      <div class="assign-prev-val ${isEmpty?'empty-v':''}">${display}</div>
+    </div>`;
+  }).join('');
+
+  // Field toggle chips
+  const tog = document.getElementById('assignFieldsToggle');
+  tog.innerHTML = fieldDefs.map(f=>`
+    <div class="afield-chip on" data-fkey="${f.key}" onclick="toggleAssignField(this,'${f.key}')">
+      ${f.label}
+    </div>`).join('');
+
+  // Scope buttons reset
+  document.querySelectorAll('.scope-chip').forEach(b=>b.classList.toggle('on', b.dataset.scope==='all'));
+
+  renderAssignList(src);
+  openOv('ovAssign');
+}
+
+function toggleAssignField(el, key){
+  el.classList.toggle('on');
+  const idx = ASSIGN_STATE.activeFields.indexOf(key);
+  if(idx>-1) ASSIGN_STATE.activeFields.splice(idx,1);
+  else ASSIGN_STATE.activeFields.push(key);
+}
+
+function setScope(btn, scope){
+  ASSIGN_STATE.scope = scope;
+  document.querySelectorAll('.scope-chip').forEach(b=>b.classList.toggle('on', b===btn));
+  const p=curProj(); if(!p) return;
+  const src=(p.items||[]).find(i=>i.id===ASSIGN_STATE.srcItemId);
+  if(src) renderAssignList(src);
+}
+
+function renderAssignList(src){
+  const p=curProj(); if(!p) return;
+  let candidates=(p.items||[]).filter(i=>i.id!==src.id);
+
+  if(ASSIGN_STATE.scope==='pool') candidates=candidates.filter(i=>i.poolType===src.poolType);
+  if(ASSIGN_STATE.scope==='cat')  candidates=candidates.filter(i=>i.cat===src.cat);
+
+  document.getElementById('assignCountBadge').textContent = candidates.length+' item'+(candidates.length!==1?'s':'');
+  document.getElementById('assignSelectAll').checked = false;
+
+  const list = document.getElementById('assignItemsList');
+  if(!candidates.length){
+    list.innerHTML=`<div class="assign-empty-msg"><i class="fas fa-inbox" style="display:block;font-size:1.5rem;opacity:.3;margin-bottom:8px"></i>No other items found with this scope.</div>`;
+    return;
+  }
+
+  const type=ASSIGN_STATE.type;
+  list.innerHTML = candidates.map(item=>{
+    const poolLabel = POOL_TYPES.find(pt=>pt.id===item.poolType)?.label || item.poolType || '—';
+    const curVal = type==='pr'
+      ? (item.prNo ? `PR: ${item.prNo}` : '— no PR —')
+      : (item.lpoNo ? `LPO: ${item.lpoNo}` : '— no LPO —');
+    const hasCurVal = type==='pr' ? !!item.prNo : !!item.lpoNo;
+    return `<div class="assign-row" data-id="${item.id}" onclick="toggleAssignRow(this)">
+      <input type="checkbox" onclick="event.stopPropagation()" onchange="syncRowCheck(this)">
+      <div class="assign-row-info">
+        <div class="assign-row-desc" title="${esc(item.desc)}">${esc(item.desc||'—')}</div>
+        <div class="assign-row-meta">${esc(item.cat||'—')} · ${esc(poolLabel)}</div>
+      </div>
+      <div class="assign-row-cur ${hasCurVal?'filled':''}">${esc(curVal)}</div>
+    </div>`;
+  }).join('');
+}
+
+function toggleAssignRow(rowEl){
+  rowEl.classList.toggle('checked');
+  const cb = rowEl.querySelector('input[type=checkbox]');
+  cb.checked = rowEl.classList.contains('checked');
+  syncSelectAll();
+}
+
+function syncRowCheck(cb){
+  cb.closest('.assign-row').classList.toggle('checked', cb.checked);
+  syncSelectAll();
+}
+
+function assignToggleAll(masterCb){
+  document.querySelectorAll('#assignItemsList .assign-row').forEach(row=>{
+    row.classList.toggle('checked', masterCb.checked);
+    row.querySelector('input[type=checkbox]').checked = masterCb.checked;
+  });
+}
+
+function syncSelectAll(){
+  const rows = [...document.querySelectorAll('#assignItemsList .assign-row')];
+  const allChecked = rows.length>0 && rows.every(r=>r.classList.contains('checked'));
+  document.getElementById('assignSelectAll').checked = allChecked;
+}
+
+function applyAssign(){
+  const p=curProj(); if(!p) return;
+  const src=(p.items||[]).find(i=>i.id===ASSIGN_STATE.srcItemId); if(!src) return;
+  const fields = ASSIGN_STATE.activeFields;
+  if(!fields.length){ toast('No fields selected to assign','error'); return; }
+
+  const checkedIds=[...document.querySelectorAll('#assignItemsList .assign-row.checked')].map(r=>r.dataset.id);
+  if(!checkedIds.length){ toast('No items selected','error'); return; }
+
+  let count=0;
+  checkedIds.forEach(id=>{
+    const target=(p.items||[]).find(i=>i.id===id); if(!target) return;
+    fields.forEach(key=>{ target[key]=src[key]; });
+    count++;
+  });
+
+  saveData();
+  closeOv('ovAssign');
+  renderLog();
+  toast(`✓ Assigned to ${count} item${count!==1?'s':''}`, 'success');
+}
+
+function togglePoolSec(poolId){
+  const body=document.getElementById('pbody-'+poolId);
+  const tog=body.previousElementSibling.querySelector('.pool-toggle');
+  if(body.classList.toggle('open')) tog.classList.add('open'); else tog.classList.remove('open');
+  const pt=POOL_TYPES.find(p=>p.id===poolId); if(pt) pt.open=body.classList.contains('open');
+}
+
+function toggleSubSec(poolId, cat){
+  const key=poolId+'-'+cat.replace(/\s/g,'_');
+  const body=document.getElementById('sbody-'+key);
+  const tog=document.getElementById('stog-'+key);
+  if(body){ body.classList.toggle('open'); if(tog) tog.classList.toggle('open',body.classList.contains('open')); }
+}
+
+function expandAll(){ document.querySelectorAll('.pool-body,.sub-body').forEach(b=>b.classList.add('open')); document.querySelectorAll('.pool-toggle,.sub-toggle').forEach(t=>t.classList.add('open')); }
+function collapseAll(){ document.querySelectorAll('.pool-body,.sub-body').forEach(b=>b.classList.remove('open')); document.querySelectorAll('.pool-toggle,.sub-toggle').forEach(t=>t.classList.remove('open')); }
+
+// ── ADD FROM DROPDOWN ──────────────────────────────────────────
+function addItemFromDropdown(poolId, cat, sel){
+  const val=sel.value;
+  if(!val) return;
+  if(val==='__custom__'){ sel.value=''; openCustomItemModal(poolId,cat); return; }
+  sel.value='';
+  const p=curProj(); if(!p) return;
+  const newItem={
+    id:uid(), poolType:poolId, cat, desc:val, approval:'PENDING SUBMISSION',
+    ref:'', rev:'0', supplier:'', system:'', planDate:'', estQty:'', ordQty:'',
+    prNo:'', prDate:'', prStatus:'', lpoDate:'', lpoNo:'', payStatus:'',
+    lead:'', expDate:'', delQty:'', delStatus:'', remarks:'',
+    createdAt:new Date().toISOString()
+  };
+  p.items=p.items||[]; p.items.push(newItem);
+  saveData(); renderLog(); toast(`"${val}" added to ${cat}`,'success');
+}
+
+// ── CUSTOM ITEM ────────────────────────────────────────────────
+function openCustomItemModal(poolId, cat){
+  S.customItemCtx={poolId,cat};
+  document.getElementById('customItemName').value='';
+  document.getElementById('customItemCatLabel').textContent=(ITEM_TEMPLATES[cat]?.label||cat)+' ('+POOL_TYPES.find(p=>p.id===poolId)?.label+')';
+  openOv('ovCustomItem');
+  setTimeout(()=>document.getElementById('customItemName').focus(),100);
+}
+
+function saveCustomItem(){
+  const name=document.getElementById('customItemName').value.trim();
+  if(!name){ toast('Item name required','error'); return; }
+  const {poolId,cat}=S.customItemCtx;
+  const key=poolId+'__'+cat;
+  if(!S.customExtraItems[key]) S.customExtraItems[key]=[];
+  if(!S.customExtraItems[key].includes(name)) S.customExtraItems[key].push(name);
+  // Also directly add item to the project
+  const p=curProj(); if(!p) return;
+  const newItem={
+    id:uid(), poolType:poolId, cat, desc:name, approval:'PENDING SUBMISSION',
+    ref:'', rev:'0', supplier:'', system:'', planDate:'', estQty:'', ordQty:'',
+    prNo:'', prDate:'', prStatus:'', lpoDate:'', lpoNo:'', payStatus:'',
+    lead:'', expDate:'', delQty:'', delStatus:'', remarks:'',
+    createdAt:new Date().toISOString()
+  };
+  p.items=p.items||[]; p.items.push(newItem);
+  saveData(); closeOv('ovCustomItem'); renderLog();
+  toast(`"${name}" added`,'success');
+}
+
+// ── SORTING / FILTERING ────────────────────────────────────────
+function sortBy(col){
+  if(S.sortCol===col) S.sortDir=S.sortDir==='asc'?'desc':'asc'; else{ S.sortCol=col; S.sortDir='asc'; }
+  // Sort items in project
+  const p=curProj(); if(!p) return;
+  p.items.sort((a,b)=>{
+    const av=(a[col]||'').toString().toLowerCase(), bv=(b[col]||'').toString().toLowerCase();
+    return S.sortDir==='asc'?av.localeCompare(bv):bv.localeCompare(av);
+  });
+  renderSections();
+}
+
+function applyFilters(){
+  S.filters.search=document.getElementById('srchInp').value;
+  S.filters.approval=document.getElementById('fltApproval').value;
+  S.filters.pool=document.getElementById('fltPool').value;
+  S.filters.cat=document.getElementById('fltCat').value;
+  S.filters.del=document.getElementById('fltDel').value;
+  S.filters.pr=document.getElementById('fltPR').value;
+  S.filters.lpo=document.getElementById('fltLPO').value;
+  S.filters.supplier=document.getElementById('fltSupplier').value;
+  renderSections();
+  updateStatFilterBanner();
+  renderStats(); // re-render to update active states
+}
+
+/* ── Stat card click-to-filter ─────────────────────────────── */
+function statCardClick(filterKey, filterVal, label){
+  // Toggle: if already active, clear it
+  if(S.filters[filterKey] === filterVal){
+    S.filters[filterKey]='';
+    const domMap={approval:'fltApproval',pr:'fltPR',lpo:'fltLPO',del:'fltDel'};
+    if(domMap[filterKey]) document.getElementById(domMap[filterKey]).value='';
+  } else {
+    S.filters[filterKey]=filterVal;
+    const domMap={approval:'fltApproval',pr:'fltPR',lpo:'fltLPO',del:'fltDel'};
+    if(domMap[filterKey]) document.getElementById(domMap[filterKey]).value=filterVal;
+  }
+  renderSections();
+  updateStatFilterBanner();
+  renderStats(); // re-render cards to show active state
+}
+
+function clearStatFilter(){
+  // Clear only the stat-driven filters (approval, pr, lpo, del)
+  ['approval','pr','lpo','del'].forEach(k=>{ S.filters[k]=''; });
+  ['fltApproval','fltPR','fltLPO','fltDel'].forEach(id=>{ document.getElementById(id).value=''; });
+  renderSections();
+  updateStatFilterBanner();
+  renderStats();
+}
+
+function updateStatFilterBanner(){
+  const banner=document.getElementById('statFilterBanner');
+  const label=document.getElementById('statFilterLabel');
+  if(!banner||!label) return;
+  const statFilters=[
+    {k:'approval',prefix:'Submittal:'},
+    {k:'pr',      prefix:'PR Status:'},
+    {k:'lpo',     prefix:'LPO Status:'},
+    {k:'del',     prefix:'Delivery:'},
+  ];
+  const active=statFilters.filter(f=>S.filters[f.k]);
+  if(active.length){
+    const desc=active.map(f=>`${f.prefix} <b>${S.filters[f.k]}</b>`).join('  ·  ');
+    label.innerHTML=`Showing: ${desc}`;
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+function clearFilters(){
+  S.filters={search:'',approval:'',pool:'',cat:'',del:'',pr:'',lpo:'',supplier:''};
+  document.getElementById('srchInp').value='';
+  ['fltApproval','fltPool','fltCat','fltDel','fltPR','fltLPO','fltSupplier'].forEach(id=>{ document.getElementById(id).value=''; });
+  renderSections();
+  updateStatFilterBanner();
+  renderStats();
+}
+
+function clearFilter(key){
+  S.filters[key]='';
+  const map={search:'srchInp',approval:'fltApproval',pool:'fltPool',cat:'fltCat',del:'fltDel',pr:'fltPR',lpo:'fltLPO',supplier:'fltSupplier'};
+  if(map[key]) document.getElementById(map[key]).value='';
+  renderSections();
+}
+
+// ── MODALS ─────────────────────────────────────────────────────
+function openOv(id){ document.getElementById(id).classList.add('open'); document.body.style.overflow='hidden'; }
+function closeOv(id){ document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; }
+function toggleDD(id){ const m=document.getElementById(id); const was=m.classList.contains('open'); document.querySelectorAll('.dd-menu.open').forEach(x=>x.classList.remove('open')); if(!was) m.classList.add('open'); }
+
+// Project modal
+function openNewProjModal(){ S.editProjId=null; document.getElementById('projModalTitle').textContent='New Project'; ['name','ref','client','consultant','contractor','preparedBy','notes'].forEach(f=>document.getElementById('pf_'+f).value=''); document.getElementById('pf_status').value='Active'; document.getElementById('pf_startDate').value=new Date().toISOString().split('T')[0]; openOv('ovProj'); setTimeout(()=>document.getElementById('pf_name').focus(),100); }
+function openEditProjModal(){ const p=curProj(); if(p) openEditProjModalById(p.id); }
+function openEditProjModalById(id){
+  const p=S.projects.find(x=>x.id===id); if(!p) return;
+  S.editProjId=id; document.getElementById('projModalTitle').textContent='Edit Project';
+  ['name','ref','client','consultant','contractor','preparedBy','notes'].forEach(f=>document.getElementById('pf_'+f).value=p[f]||'');
+  document.getElementById('pf_status').value=p.status||'Active';
+  document.getElementById('pf_startDate').value=p.startDate||'';
+  openOv('ovProj');
+}
+function saveProj(){
+  const name=document.getElementById('pf_name').value.trim();
+  if(!name){ toast('Project name required','error'); return; }
+  const data={name,ref:document.getElementById('pf_ref').value.trim(),client:document.getElementById('pf_client').value.trim(),consultant:document.getElementById('pf_consultant').value.trim(),contractor:document.getElementById('pf_contractor').value.trim(),preparedBy:document.getElementById('pf_preparedBy').value.trim(),status:document.getElementById('pf_status').value,startDate:document.getElementById('pf_startDate').value,notes:document.getElementById('pf_notes').value.trim()};
+  if(S.editProjId){
+    const idx=S.projects.findIndex(p=>p.id===S.editProjId);
+    S.projects[idx]={...S.projects[idx],...data};
+    toast('Project updated','success');
+    closeOv('ovProj'); saveData();
+    if(S.curProjId===S.editProjId&&S.curView==='log') renderLog();
+    else if(S.curView==='home') renderHome();
+  } else {
+    const np={id:uid(),items:[],createdAt:new Date().toISOString(),...data};
+    S.projects.push(np); S.curProjId=np.id;
+    closeOv('ovProj'); saveData(); gotoView('log'); toast('Project created','success');
+  }
+}
+function delProj(id){
+  const p=S.projects.find(x=>x.id===id); if(!p) return;
+  showConfirm('🗑️','Delete Project?',`Delete "${p.name}" and all ${(p.items||[]).length} items? Cannot be undone.`,()=>{
+    S.projects=S.projects.filter(x=>x.id!==id);
+    if(S.curProjId===id) S.curProjId=S.projects[0]?.id||null;
+    saveData(); closeOv('ovConfirm');
+    if(S.curView==='home') renderHome(); else renderProjList();
+    toast('Project deleted','success');
+  },'Delete');
+}
+
+// Projects list modal
+function openProjsModal(){ renderProjList(); openOv('ovProjs'); }
+function renderProjList(){
+  const list=document.getElementById('projList');
+  document.getElementById('projsCountLbl').textContent=S.projects.length+' project(s)';
+  if(!S.projects.length){ list.innerHTML='<div style="text-align:center;padding:30px;color:var(--text3);font-size:.84rem">No projects yet.</div>'; return; }
+  list.innerHTML=S.projects.map(p=>`
+    <div class="proj-item ${p.id===S.curProjId?'active':''}" onclick="closeOv('ovProjs');selProj('${p.id}')">
+      <div class="pi-icon"><i class="fas fa-water"></i></div>
+      <div class="pi-info"><div class="pi-name">${esc(p.name)}</div><div class="pi-sub">${esc(p.client||'—')} · ${(p.items||[]).length} items · ${esc(p.status||'Active')}</div></div>
+      <div style="display:flex;gap:5px" onclick="event.stopPropagation()">
+        <button class="act-btn edit" onclick="openEditProjModalById('${p.id}')"><i class="fas fa-pen"></i></button>
+        <button class="act-btn del" onclick="delProj('${p.id}')"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>`).join('');
+}
+
+// Item modal
+function openAddItemModal(poolId){
+  S.editItemId=null;
+  document.getElementById('itemModalTitle').textContent='Add Procurement Item';
+  document.getElementById('saveItemBtn').innerHTML='<i class="fas fa-plus"></i> Add Item';
+  const fields=['ref','rev','desc','supplier','system','planDate','estQty','ordQty','prNo','prDate','lpoDate','lpoNo','lead','expDate','delQty','remarks'];
+  fields.forEach(f=>{ const el=document.getElementById('if_'+f); if(el) el.value=f==='rev'?'0':''; });
+  document.getElementById('if_approval').value='PENDING SUBMISSION';
+  document.getElementById('if_prStatus').value='';
+  document.getElementById('if_payStatus').value='';
+  document.getElementById('if_delStatus').value='';
+  document.getElementById('if_poolType').value=poolId||'';
+  // Auto ref
+  const p=curProj();
+  if(p){ document.getElementById('if_ref').value='MS/'+String((p.items||[]).length+1).padStart(3,'0'); }
+  openOv('ovItem');
+  setTimeout(()=>document.getElementById('if_desc').focus(),100);
+}
+
+function openEditItemModal(id){
+  const p=curProj(); if(!p) return;
+  const item=(p.items||[]).find(i=>i.id===id); if(!item) return;
+  S.editItemId=id;
+  document.getElementById('itemModalTitle').textContent='Edit Item';
+  document.getElementById('saveItemBtn').innerHTML='<i class="fas fa-save"></i> Save Changes';
+  const map={ref:'ref',rev:'rev',desc:'desc',supplier:'supplier',system:'system',planDate:'planDate',estQty:'estQty',ordQty:'ordQty',prNo:'prNo',prDate:'prDate',prStatus:'prStatus',lpoDate:'lpoDate',lpoNo:'lpoNo',payStatus:'payStatus',lead:'lead',expDate:'expDate',delQty:'delQty',delStatus:'delStatus',remarks:'remarks',poolType:'poolType',category:'cat',approval:'approval'};
+  Object.entries(map).forEach(([fid,key])=>{ const el=document.getElementById('if_'+fid); if(el) el.value=item[key]||''; });
+  // category select
+  document.getElementById('if_category').value=item.cat||'';
+  openOv('ovItem');
+}
+
+function saveItem(){
+  const desc=document.getElementById('if_desc').value.trim();
+  if(!desc){ toast('Description required','error'); return; }
+  const cat=document.getElementById('if_category').value;
+  if(!cat){ toast('Please select a category','error'); return; }
+  const poolType=document.getElementById('if_poolType').value;
+  if(!poolType){ toast('Please select a pool/system type','error'); return; }
+  const data={desc,cat,poolType,
+    ref:document.getElementById('if_ref').value.trim(),
+    rev:document.getElementById('if_rev').value.trim()||'0',
+    supplier:document.getElementById('if_supplier').value.trim(),
+    system:document.getElementById('if_system').value.trim(),
+    approval:document.getElementById('if_approval').value,
+    planDate:document.getElementById('if_planDate').value,
+    estQty:document.getElementById('if_estQty').value.trim(),
+    ordQty:document.getElementById('if_ordQty').value.trim(),
+    prNo:document.getElementById('if_prNo').value.trim(),
+    prDate:document.getElementById('if_prDate').value,
+    prStatus:document.getElementById('if_prStatus').value,
+    lpoDate:document.getElementById('if_lpoDate').value,
+    lpoNo:document.getElementById('if_lpoNo').value.trim(),
+    payStatus:document.getElementById('if_payStatus').value,
+    lead:document.getElementById('if_lead').value.trim(),
+    expDate:document.getElementById('if_expDate').value,
+    delQty:document.getElementById('if_delQty').value.trim(),
+    delStatus:document.getElementById('if_delStatus').value,
+    remarks:document.getElementById('if_remarks').value.trim(),
+    updatedAt:new Date().toISOString()
+  };
+  const p=curProj(); if(!p) return;
+  if(S.editItemId){
+    const idx=(p.items||[]).findIndex(i=>i.id===S.editItemId);
+    p.items[idx]={...p.items[idx],...data}; toast('Item updated','success');
+  } else {
+    data.id=uid(); data.createdAt=new Date().toISOString();
+    p.items=p.items||[]; p.items.push(data); toast('Item added','success');
+  }
+  saveData(); closeOv('ovItem'); renderLog();
+}
+
+function dupItem(id){
+  const p=curProj(); if(!p) return;
+  const item=(p.items||[]).find(i=>i.id===id); if(!item) return;
+  const ni={...item,id:uid(),desc:item.desc+' (Copy)',ref:'',createdAt:new Date().toISOString()};
+  p.items.push(ni); saveData(); renderLog(); toast('Item duplicated','success');
+}
+
+function confirmDel(id){
+  const p=curProj(); const item=(p?.items||[]).find(i=>i.id===id); if(!item) return;
+  showConfirm('🗑️','Delete Item?',`Delete "${item.desc}"?`,()=>{
+    p.items=p.items.filter(i=>i.id!==id); saveData(); closeOv('ovConfirm'); renderLog(); toast('Deleted','success');
+  });
+}
+
+function showConfirm(icon,title,msg,cb,btnTxt='Delete'){
+  document.getElementById('cfmIcon').textContent=icon;
+  document.getElementById('cfmTitle').textContent=title;
+  document.getElementById('cfmMsg').textContent=msg;
+  document.getElementById('cfmOkBtn').textContent=btnTxt;
+  S.cfmCb=cb; openOv('ovConfirm');
+}
+function doConfirm(){ if(S.cfmCb) S.cfmCb(); S.cfmCb=null; }
+
+// ── DASHBOARD ──────────────────────────────────────────────────
+function renderDash(){
+  const p=curProj(); const it=p?(p.items||[]):[];
+  const n=it.length,ap=it.filter(i=>i.approval==='APPROVED').length,rv=it.filter(i=>i.approval==='UNDER REVIEW').length,pn=it.filter(i=>i.approval==='PENDING SUBMISSION').length,dl=it.filter(i=>i.delStatus==='DELIVERED').length,rj=it.filter(i=>i.approval==='REJECTED').length;
+  document.getElementById('dashStats').innerHTML=[
+    {n,l:'Total Items',c:'var(--accent2)'},{n:ap,l:'Approved',c:'var(--sa)'},{n:rv,l:'Under Review',c:'var(--sr)'},{n:pn,l:'Pending',c:'var(--sp)'},{n:dl,l:'Delivered',c:'var(--sdel)'},{n:rj,l:'Rejected',c:'var(--srej)'}
+  ].map(s=>`<div class="stat" style="--sc:${s.c}"><div class="stat-n">${s.n}</div><div class="stat-l">${s.l}</div><div class="stat-s">${pct(s.n,n)}</div></div>`).join('');
+  const bars = (title,data,max) => {
+    const mx=max||Math.max(...data.map(d=>d.v),1);
+    return `<div class="dash-card"><div class="dash-title">${title}</div>${data.map(d=>`<div class="bar-r"><div class="bar-l" title="${esc(d.l)}">${esc(d.l)}</div><div class="bar-t"><div class="bar-f" style="width:${d.v/mx*100}%;background:${d.c}"></div></div><div class="bar-n">${d.v}</div></div>`).join('')}</div>`;
+  }
+  const poolData=POOL_TYPES.map(pt=>({l:pt.label.replace('Swimming Pool — ','SP — '),v:it.filter(i=>i.poolType===pt.id).length,c:pt.color}));
+  const approvalData=[{l:'Approved',v:ap,c:'var(--sa)'},{l:'Under Review',v:rv,c:'var(--sr)'},{l:'Pending',v:pn,c:'var(--sp)'},{l:'Rejected',v:rj,c:'var(--srej)'},{l:'Resubmission',v:it.filter(i=>i.approval==='RESUBMISSION').length,c:'var(--srs)'}];
+  const catData=['Mechanical','Electrical','Plumbing','Civil','Pool Maintenance','Special Systems'].map(c=>({l:c,v:it.filter(i=>i.cat===c).length,c:CAT_INFO[c]?.dot||'#888'}));
+  const delData=[{l:'Delivered',v:dl,c:'var(--sdel)'},{l:'LPO Issued',v:it.filter(i=>i.delStatus==='LPO ISSUED').length,c:'var(--slpo)'},{l:'PR Raised',v:it.filter(i=>i.delStatus==='PR RAISED').length,c:'var(--spr)'},{l:'Partial',v:it.filter(i=>i.delStatus==='PARTIAL DELIVERY').length,c:'var(--sr)'},{l:'Closed',v:it.filter(i=>i.delStatus==='CLOSED').length,c:'var(--scl)'}];
+  document.getElementById('dashGrid').innerHTML=bars('Items by Pool / System Type',poolData,n)+bars('Approval Status Breakdown',approvalData,n)+bars('Items by MEP Category',catData,n)+bars('Delivery Status Breakdown',delData,n);
+}
+
+// ── EXPORT: EXCEL (filter-aware) ───────────────────────────────
+function exportExcel(){
+  const p=curProj(); if(!p){ toast('No project selected','info'); return; }
+  const exportItems=getFilteredItems();
+  if(!exportItems.length){ toast('No items to export (check filters)','info'); return; }
+  const isFiltered=Object.values(S.filters).some(Boolean);
+  const wb=XLSX.utils.book_new();
+
+  POOL_TYPES.forEach(pt=>{
+    const ptItems=exportItems.filter(i=>i.poolType===pt.id);
+    if(!ptItems.length) return;
+    const sheetData=[];
+    sheetData.push([p.name||'Procurement Log', '', '', '', '', isFiltered?'⚠ FILTERED EXPORT':'' ]);
+    sheetData.push(['Pool / System:', pt.label]);
+    sheetData.push(['Client:', p.client||'', '', 'Contractor:', p.contractor||'']);
+    sheetData.push(['Prepared By:', p.preparedBy||'', '', 'Date:', new Date().toLocaleDateString('en-GB')]);
+    sheetData.push([]);
+    sheetData.push(['S/N','Ref No.','Rev','Description','Supplier','Category','Approval Status',
+      'Planned Date','Est.Qty','Ord.Qty','Pnd.Qty',
+      'PR Number','PR Date','PR Status',
+      'LPO Number','LPO Date','LPO Status',
+      'Lead Time','Exp.Date On Site','Del.Qty','Delivery Status','Remarks']);
+    ptItems.forEach((item,idx)=>{
+      sheetData.push([
+        idx+1, item.ref||'', item.rev||'0', item.desc||'', item.supplier||'', item.cat||'', item.approval||'',
+        item.planDate||'', item.estQty||'', item.ordQty||'', calcPnd(item.estQty,item.ordQty)??'',
+        item.prNo||'', item.prDate||'', item.prStatus||'',
+        item.lpoNo||'', item.lpoDate||'', item.payStatus||'',
+        item.lead||'', item.expDate||'', item.delQty||'', item.delStatus||'', item.remarks||''
+      ]);
+    });
+    const ws=XLSX.utils.aoa_to_sheet(sheetData);
+    ws['!cols']=[6,14,5,38,20,18,22,13,8,8,8,16,12,18,16,12,18,10,13,8,16,28].map(w=>({wch:w}));
+    if(ws['A1']) ws['A1'].s={font:{bold:true,sz:13}};
+    const safeSheetName=pt.label.replace(/[\/\\?*\[\]]/g,'').slice(0,31);
+    XLSX.utils.book_append_sheet(wb,ws,safeSheetName);
+  });
+  if(wb.SheetNames.length===0){ toast('No items to export','info'); return; }
+  const suffix=isFiltered?'_filtered':'';
+  XLSX.writeFile(wb,`ProcurementLog_${(p.name||'Project').replace(/\s+/g,'_')}${suffix}_${todayStr()}.xlsx`);
+  toast(`Excel exported${isFiltered?' (filtered)':''}`,'success');
+}
+
+function exportCSV(){
+  const p=curProj(); if(!p){ toast('No project selected','info'); return; }
+  const exportItems=getFilteredItems();
+  if(!exportItems.length){ toast('No items to export','info'); return; }
+  const hdr=['S/N','Ref','Rev','Description','Supplier','Category','Pool Type','Approval',
+    'Planned Date','Est Qty','Ord Qty','Pnd Qty',
+    'PR No','PR Date','PR Status',
+    'LPO No','LPO Date','LPO Status',
+    'Lead','Exp Date','Del Qty','Delivery','Remarks'];
+  const rows=exportItems.map((it,idx)=>[
+    idx+1, it.ref||'', it.rev||'0',
+    `"${(it.desc||'').replace(/"/g,'""')}"`,
+    it.supplier||'', it.cat||'',
+    POOL_TYPES.find(pt=>pt.id===it.poolType)?.label||'',
+    it.approval||'', it.planDate||'', it.estQty||'', it.ordQty||'',
+    calcPnd(it.estQty,it.ordQty)||'',
+    it.prNo||'', it.prDate||'', it.prStatus||'',
+    it.lpoNo||'', it.lpoDate||'', it.payStatus||'',
+    it.lead||'', it.expDate||'', it.delQty||'', it.delStatus||'',
+    `"${(it.remarks||'').replace(/"/g,'""')}"`
+  ]);
+  const csv=[hdr,...rows].map(r=>r.join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url;
+  a.download=`ProcurementLog_${(p.name||'Project').replace(/\s+/g,'_')}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('CSV exported','success');
+}
+
+// ── EXPORT: PDF (premium, filter-aware, colour-themed by status) ─
+function exportPDF(){
+  const p=curProj(); if(!p){ toast('No project selected','info'); return; }
+  const exportItems=getFilteredItems();
+  if(!exportItems.length){ toast('No items to export (check filters)','info'); return; }
+  const isFiltered=Object.values(S.filters).some(Boolean);
+
+  // Determine theme colour from active filter
+  const filterThemes={
+    approval:{
+      'APPROVED':      {r:[22,163,74],  label:'APPROVED SUBMITTALS'},
+      'UNDER REVIEW':  {r:[217,119,6],  label:'UNDER REVIEW'},
+      'PENDING SUBMISSION':{r:[37,99,235],label:'PENDING SUBMISSION'},
+      'REJECTED':      {r:[220,38,38],  label:'REJECTED SUBMITTALS'},
+      'RESUBMISSION':  {r:[147,51,234], label:'RESUBMISSION REQUIRED'},
+    },
+    pr:{
+      'PR RAISED':     {r:[8,145,178],  label:'PR RAISED'},
+      'WITH QS':       {r:[8,145,178],  label:'WITH QS'},
+      'WITH PURCHASE': {r:[124,58,140], label:'WITH PURCHASE DEPT'},
+      'WITH STORE KEEPER':{r:[217,119,6],label:'WITH STORE KEEPER'},
+      'APPROVED':      {r:[22,163,74],  label:'PR APPROVED'},
+      'LPO PENDING':   {r:[234,88,12],  label:'LPO PENDING'},
+      'CLOSED':        {r:[107,114,128],label:'PR CLOSED'},
+    },
+    lpo:{
+      'LPO NUMBER':    {r:[234,88,12],  label:'LPO NUMBER ISSUED'},
+      'LPO DATE':      {r:[234,88,12],  label:'LPO DATE CONFIRMED'},
+      'PROFORMA INVOICE SUBMITTED':{r:[147,51,234],label:'PROFORMA INVOICE SUBMITTED'},
+      'CHEQUE PREPARATION':{r:[212,160,23],label:'CHEQUE PREPARATION'},
+      'CLOSED':        {r:[107,114,128],label:'LPO CLOSED'},
+      'REJECTED':      {r:[220,38,38],  label:'LPO REJECTED'},
+    },
+    del:{
+      'DELIVERED':     {r:[13,148,136], label:'DELIVERED'},
+      'LPO ISSUED':    {r:[234,88,12],  label:'LPO ISSUED'},
+      'PR RAISED':     {r:[8,145,178],  label:'PR RAISED'},
+      'PARTIAL DELIVERY':{r:[217,119,6],label:'PARTIAL DELIVERY'},
+      'CLOSED':        {r:[107,114,128],label:'DELIVERY CLOSED'},
+    },
+  };
+
+  // Pick active theme
+  let theme={r:[13,43,85], label:null};
+  for(const [fk,fmap] of Object.entries(filterThemes)){
+    const fval=S.filters[fk];
+    if(fval && fmap[fval]) { theme={...fmap[fval]}; break; }
+  }
+
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a3'});
+  const PW=doc.internal.pageSize.width;
+  const PH=doc.internal.pageSize.height;
+  const ML=6, MR=6, MT=30, MB=10;
+  const [TR,TG,TB]=theme.r; // theme colour RGB
+
+  // ── Page header ─────────────────────────────────────────────
+  function drawHeader(sectionLabel){
+    // Background
+    doc.setFillColor(13,43,85); doc.rect(0,0,PW,26,'F');
+    // Theme accent stripe
+    doc.setFillColor(TR,TG,TB); doc.rect(0,23,PW,3,'F');
+    // Status badge on left
+    if(theme.label){
+      doc.setFillColor(TR,TG,TB);
+      doc.roundedRect(ML,4,65,10,2,2,'F');
+      doc.setFontSize(7.5); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold');
+      doc.text(theme.label, ML+4, 10.5);
+    }
+    // Project name + logo area
+    const leftX = theme.label ? ML+70 : ML+2;
+    doc.setFontSize(13); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold');
+    doc.text('PROCUREMENT LOG', leftX, 9);
+    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(180,200,230);
+    doc.text(p.name||'', leftX, 15);
+    // Right meta
+    doc.setFontSize(7); doc.setTextColor(180,200,230);
+    doc.text(`Client: ${p.client||'—'}   Contractor: ${p.contractor||'—'}   By: ${p.preparedBy||'—'}`, PW-MR, 9, {align:'right'});
+    doc.text(`${sectionLabel}${isFiltered?' [FILTERED]':''}   Exported: ${new Date().toLocaleDateString('en-GB')}`, PW-MR, 15, {align:'right'});
+    // Section pool colour pill
+    doc.setFontSize(7.5); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold');
+    doc.text(sectionLabel, PW/2, 14, {align:'center'});
+  }
+
+  // ── Page footer ─────────────────────────────────────────────
+  function drawFooter(pg,total){
+    doc.setFillColor(TR,TG,TB); doc.rect(0,PH-6,PW,0.6,'F');
+    doc.setFontSize(6); doc.setTextColor(140); doc.setFont('helvetica','normal');
+    doc.text('ProLog — Procurement Management System', ML, PH-2.5);
+    doc.text(`Page ${pg} of ${total}  ·  ${p.name||''}${isFiltered?'  ·  FILTERED EXPORT':''}`, PW/2, PH-2.5, {align:'center'});
+    doc.text(new Date().toLocaleDateString('en-GB'), PW-MR, PH-2.5, {align:'right'});
+  }
+
+  // ── Colour maps ──────────────────────────────────────────────
+  const SCM={
+    'APPROVED':[22,163,74],'UNDER REVIEW':[217,119,6],'PENDING SUBMISSION':[37,99,235],
+    'REJECTED':[220,38,38],'RESUBMISSION':[147,51,234],
+    'DELIVERED':[13,148,136],'PARTIAL DELIVERY':[217,119,6],
+    'LPO ISSUED':[234,88,12],'CLOSED':[107,114,128],
+    'PR RAISED':[8,145,178],'WITH QS':[8,145,178],'WITH PURCHASE':[124,58,140],
+    'WITH STORE KEEPER':[217,119,6],'LPO PENDING':[234,88,12],
+    'LPO NUMBER':[234,88,12],'LPO DATE':[234,88,12],
+    'PROFORMA INVOICE SUBMITTED':[147,51,234],'CHEQUE PREPARATION':[212,160,23],
+    'PAID':[22,163,74],'INVOICE SUBMITTED':[217,119,6],
+  };
+  const CCM={
+    'Mechanical':[22,163,74],'Electrical':[217,119,6],'Plumbing':[37,99,235],
+    'Civil':[107,114,128],'Pool Maintenance':[147,51,234],'Special Systems':[147,51,234]
+  };
+  const hexRgb=h=>{ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; };
+
+  // ── Column config (fits A3 landscape 420mm, margins 6+6=12, usable 408mm) ─
+  const COLS=[
+    {h:'#',          w:7,  a:'center'},
+    {h:'Ref',        w:14, a:'left'},
+    {h:'Rev',        w:6,  a:'center'},
+    {h:'Description',w:44, a:'left'},
+    {h:'Supplier',   w:22, a:'left'},
+    {h:'Category',   w:20, a:'left'},
+    {h:'Approval',   w:22, a:'left'},
+    {h:'Plan Date',  w:16, a:'center'},
+    {h:'Est',        w:9,  a:'center'},
+    {h:'Ord',        w:9,  a:'center'},
+    {h:'Pnd',        w:9,  a:'center'},
+    {h:'PR No.',     w:18, a:'left'},
+    {h:'PR Date',    w:15, a:'center'},
+    {h:'PR Status',  w:24, a:'left'},
+    {h:'LPO No.',    w:18, a:'left'},
+    {h:'LPO Date',   w:15, a:'center'},
+    {h:'LPO Status', w:24, a:'left'},
+    {h:'Lead',       w:12, a:'center'},
+    {h:'Exp.Date',   w:16, a:'center'},
+    {h:'Del.Qty',    w:10, a:'center'},
+    {h:'Delivery',   w:20, a:'left'},
+    {h:'Remarks',    w:18, a:'left'},
+  ];
+  const colStyles={};
+  COLS.forEach((c,i)=>{ colStyles[i]={cellWidth:c.w,halign:c.a}; });
+
+  // ── Draw data pages ──────────────────────────────────────────
+  let firstPage=true;
+  POOL_TYPES.forEach(pt=>{
+    const ptItems=exportItems.filter(i=>i.poolType===pt.id);
+    if(!ptItems.length) return;
+    if(!firstPage) doc.addPage(); firstPage=false;
+
+    const [pr,pg,pb]=hexRgb(pt.color);
+    drawHeader(pt.label);
+    // Pool section pill
+    doc.setFillColor(pr,pg,pb); doc.roundedRect(ML,26.5,90,5.5,1.5,1.5,'F');
+    doc.setFontSize(7.5); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold');
+    doc.text(pt.icon+' '+pt.label, ML+3, 30.8);
+
+    const body=ptItems.map((it,idx)=>[
+      idx+1, it.ref||'', it.rev||'0',
+      it.desc||'', it.supplier||'', it.cat||'',
+      it.approval||'',
+      it.planDate ? fmtD(it.planDate) : '',
+      it.estQty||'', it.ordQty||'', calcPnd(it.estQty,it.ordQty)??'',
+      it.prNo||'', it.prDate ? fmtD(it.prDate) : '', it.prStatus||'',
+      it.lpoNo||'', it.lpoDate ? fmtD(it.lpoDate) : '', it.payStatus||'',
+      it.lead||'', it.expDate ? fmtD(it.expDate) : '',
+      it.delQty||'', it.delStatus||'', it.remarks||''
+    ]);
+
+    doc.autoTable({
+      head:[COLS.map(c=>c.h)], body,
+      startY:34, margin:{top:34,left:ML,right:MR,bottom:MB},
+      styles:{
+        fontSize:6.2,
+        cellPadding:{top:1.8,bottom:1.8,left:2,right:2},
+        textColor:[15,25,50], overflow:'linebreak',
+      },
+      headStyles:{
+        fillColor:[TR,TG,TB], textColor:[255,255,255],
+        fontStyle:'bold', fontSize:6.2, cellPadding:2.4,
+        lineColor:[Math.min(TR+30,255),Math.min(TG+30,255),Math.min(TB+30,255)],
+        lineWidth:0.2,
+      },
+      alternateRowStyles:{ fillColor:[245,248,255] },
+      columnStyles: colStyles,
+      didParseCell(data){
+        if(data.section==='head'){ return; }
+        const row=ptItems[data.row.index]; if(!row) return;
+        const ci=data.column.index;
+        // Approval — coloured text
+        if(ci===6&&row.approval){ const c=SCM[row.approval]; if(c){data.cell.styles.textColor=c;data.cell.styles.fontStyle='bold';} }
+        // PR Status — filled background
+        if(ci===13&&row.prStatus){
+          const c=SCM[row.prStatus]; if(c){
+            data.cell.styles.fillColor=c;
+            data.cell.styles.textColor=[255,255,255];
+            data.cell.styles.fontStyle='bold';
+          }
+        }
+        // LPO Status — filled background
+        if(ci===16&&row.payStatus){
+          const c=SCM[row.payStatus]; if(c){
+            data.cell.styles.fillColor=c;
+            data.cell.styles.textColor=[255,255,255];
+            data.cell.styles.fontStyle='bold';
+          }
+        }
+        // Delivery — coloured text
+        if(ci===20&&row.delStatus){ const c=SCM[row.delStatus]; if(c){data.cell.styles.textColor=c;data.cell.styles.fontStyle='bold';} }
+        // Category colour
+        if(ci===5&&row.cat){ const c=CCM[row.cat]; if(c){data.cell.styles.textColor=c;} }
+        // Pending qty — red if >0
+        if(ci===10){ const pnd=calcPnd(row.estQty,row.ordQty); if(pnd>0){data.cell.styles.textColor=[220,38,38];data.cell.styles.fontStyle='bold';} }
+        // Highlight row if matches active filter
+        if(isFiltered){
+          const af=S.filters;
+          const rowMatches=(af.approval&&row.approval===af.approval)||
+                           (af.pr&&row.prStatus===af.pr)||
+                           (af.lpo&&row.payStatus===af.lpo)||
+                           (af.del&&row.delStatus===af.del);
+          if(!rowMatches&&(af.approval||af.pr||af.lpo||af.del)){
+            data.cell.styles.textColor=[180,190,210];
+          }
+        }
+      },
+      didDrawPage(){ drawHeader(pt.label); },
+      theme:'grid',
+      tableLineColor:[200,210,225], tableLineWidth:0.15,
+    });
+  });
+
+  // ── Summary page ─────────────────────────────────────────────
+  doc.addPage();
+  drawHeader('PROJECT SUMMARY');
+
+  // Cover-style summary header
+  doc.setFillColor(TR,TG,TB);
+  doc.roundedRect(ML,27,PW-ML-MR,12,3,3,'F');
+  doc.setFontSize(12); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold');
+  doc.text('PROCUREMENT SUMMARY DASHBOARD', PW/2, 34.5, {align:'center'});
+  if(isFiltered){
+    doc.setFontSize(8); doc.setTextColor(255,220,100); doc.setFont('helvetica','italic');
+    doc.text('⚠ FILTERED EXPORT — results based on active filters only', PW/2, 41.5, {align:'center'});
+  }
+
+  // Stats boxes
+  const stats=[
+    {l:'Total Items', v:exportItems.length,            c:[TR,TG,TB]},
+    {l:'Approved',    v:exportItems.filter(i=>i.approval==='APPROVED').length, c:[22,163,74]},
+    {l:'Under Review',v:exportItems.filter(i=>i.approval==='UNDER REVIEW').length, c:[217,119,6]},
+    {l:'Pending',     v:exportItems.filter(i=>i.approval==='PENDING SUBMISSION').length, c:[37,99,235]},
+    {l:'PR Done',     v:exportItems.filter(i=>i.prNo).length, c:[8,145,178]},
+    {l:'LPO Done',    v:exportItems.filter(i=>i.lpoNo).length, c:[234,88,12]},
+    {l:'Delivered',   v:exportItems.filter(i=>i.delStatus==='DELIVERED').length, c:[13,148,136]},
+    {l:'Rejected',    v:exportItems.filter(i=>i.approval==='REJECTED').length, c:[220,38,38]},
+  ];
+  const boxW=48, boxH=18, boxY=isFiltered?45:42, boxGap=4;
+  stats.forEach((s,i)=>{
+    const bx=ML+(i*(boxW+boxGap));
+    doc.setFillColor(...s.c); doc.roundedRect(bx,boxY,boxW,boxH,2,2,'F');
+    doc.setFillColor(0,0,0); doc.setGlobalAlpha=()=>{};
+    doc.setFontSize(16); doc.setTextColor(255,255,255); doc.setFont('helvetica','bold');
+    doc.text(String(s.v), bx+boxW/2, boxY+10, {align:'center'});
+    doc.setFontSize(6.5); doc.setFont('helvetica','normal');
+    doc.text(s.l, bx+boxW/2, boxY+15.5, {align:'center'});
+  });
+
+  // Pool breakdown table
+  const summaryY = boxY + boxH + 8;
+  const summaryHead=[['Pool / System Type','Items','Approved','Under Review','Pending','Resubmission','Rejected','Delivered','PR Done','LPO Done']];
+  const summaryBody=POOL_TYPES.map(pt=>{
+    const pi=exportItems.filter(i=>i.poolType===pt.id);
+    if(!pi.length) return null;
+    return [pt.label, pi.length,
+      pi.filter(i=>i.approval==='APPROVED').length,
+      pi.filter(i=>i.approval==='UNDER REVIEW').length,
+      pi.filter(i=>i.approval==='PENDING SUBMISSION').length,
+      pi.filter(i=>i.approval==='RESUBMISSION').length,
+      pi.filter(i=>i.approval==='REJECTED').length,
+      pi.filter(i=>i.delStatus==='DELIVERED').length,
+      pi.filter(i=>i.prNo).length,
+      pi.filter(i=>i.lpoNo).length,
+    ];
+  }).filter(Boolean);
+  // Total row
+  summaryBody.push(['TOTAL', exportItems.length,
+    exportItems.filter(i=>i.approval==='APPROVED').length,
+    exportItems.filter(i=>i.approval==='UNDER REVIEW').length,
+    exportItems.filter(i=>i.approval==='PENDING SUBMISSION').length,
+    exportItems.filter(i=>i.approval==='RESUBMISSION').length,
+    exportItems.filter(i=>i.approval==='REJECTED').length,
+    exportItems.filter(i=>i.delStatus==='DELIVERED').length,
+    exportItems.filter(i=>i.prNo).length,
+    exportItems.filter(i=>i.lpoNo).length,
+  ]);
+
+  doc.autoTable({
+    head:summaryHead, body:summaryBody, startY:summaryY,
+    margin:{left:ML,right:MR,bottom:MB},
+    styles:{fontSize:8.5, cellPadding:3, textColor:[20,30,50]},
+    headStyles:{fillColor:[TR,TG,TB],textColor:[255,255,255],fontStyle:'bold',fontSize:8},
+    alternateRowStyles:{fillColor:[245,248,255]},
+    columnStyles:{
+      0:{cellWidth:70},
+      1:{halign:'center',fontStyle:'bold'},
+      2:{halign:'center',textColor:[22,163,74],fontStyle:'bold'},
+      3:{halign:'center',textColor:[217,119,6],fontStyle:'bold'},
+      4:{halign:'center',textColor:[37,99,235],fontStyle:'bold'},
+      5:{halign:'center',textColor:[147,51,234],fontStyle:'bold'},
+      6:{halign:'center',textColor:[220,38,38],fontStyle:'bold'},
+      7:{halign:'center',textColor:[13,148,136],fontStyle:'bold'},
+      8:{halign:'center',textColor:[8,145,178],fontStyle:'bold'},
+      9:{halign:'center',textColor:[234,88,12],fontStyle:'bold'},
+    },
+    didParseCell(data){
+      if(data.row.index===summaryBody.length-1){
+        data.cell.styles.fontStyle='bold';
+        data.cell.styles.fillColor=[TR,TG,TB];
+        data.cell.styles.textColor=[255,255,255];
+      }
+    },
+    theme:'grid',
+  });
+
+  // Footers on all pages
+  const pgCount=doc.internal.getNumberOfPages();
+  for(let i=1;i<=pgCount;i++){ doc.setPage(i); drawFooter(i,pgCount); }
+
+  const suffix=isFiltered?'_filtered':'';
+  doc.save(`ProcurementLog_${(p.name||'Project').replace(/\s+/g,'_')}${suffix}_${todayStr()}.pdf`);
+  toast(`PDF exported${isFiltered?' (filtered)':''} — ${exportItems.length} items`,'success');
+}
+
+function esc(s){ if(!s&&s!==0) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtD(d){ if(!d) return '—'; try{ const dt=new Date(d); if(isNaN(dt)) return d; return dt.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); }catch{ return d; } }
+function calcPnd(e,o){ const ev=parseFloat(e),ov=parseFloat(o); if(isNaN(ev)||isNaN(ov)) return null; return Math.max(0,ev-ov); }
+function todayStr(){ return new Date().toISOString().split('T')[0]; }
+function badgeClass(s){
+  if(!s) return 'b-pending-submission';
+  const m={
+    'APPROVED':'b-approved','UNDER REVIEW':'b-under-review','PENDING SUBMISSION':'b-pending-submission',
+    'REJECTED':'b-rejected','DELIVERED':'b-delivered','CLOSED':'b-closed','RESUBMISSION':'b-resubmission',
+    'LPO ISSUED':'b-lpo-issued','PR RAISED':'b-pr-raised','PARTIAL DELIVERY':'b-under-review',
+    'PAID':'b-approved','INVOICE SUBMITTED':'b-under-review','PARTIAL PAYMENT':'b-pending-submission',
+    'WITH QS':'b-pr-raised','WITH PURCHASE':'b-pr-raised','WITH STORE KEEPER':'b-pr-raised',
+    'LPO PENDING':'b-lpo-issued','LPO NUMBER':'b-lpo-issued','LPO DATE':'b-lpo-issued',
+    'PROFORMA INVOICE SUBMITTED':'b-under-review','CHEQUE PREPARATION':'b-resubmission'
+  };
+  return m[s.toString().toUpperCase().trim()]||'b-pending-submission';
+}
+
+/* ── Supplier inline cell ────────────────────────────────────── */
+function inlineSupplier(itemId, val){
+  const isEmpty=!val;
+  const origin=SUPPLIERS.find(s=>s.name.toUpperCase()===( val||'').toUpperCase())?.origin||'';
+  return `<div style="position:relative;min-width:120px">
+    <span class="supp-pill ${isEmpty?'empty':''}"
+      onclick="activateSupplierCell(this,'${itemId}','${esc(val||'')}')"
+      title="Click to edit supplier">
+      <i class="fas fa-industry" style="opacity:.5;font-size:.58rem"></i>
+      ${isEmpty?'<span style="opacity:.5;font-style:italic">Supplier</span>':esc(val)}
+      ${origin&&!isEmpty?`<span style="color:var(--text4);font-size:.62rem">(${origin})</span>`:''}
+    </span>
+  </div>`;
+}
+
+function activateSupplierCell(el, itemId, currentVal){
+  const wrap=el.parentElement;
+  const inp=document.createElement('input');
+  inp.type='text'; inp.className='inline-inp'; inp.value=currentVal;
+  inp.placeholder='Type or select…'; inp.list='suppDatalist';
+  inp.style.minWidth='140px'; inp.style.maxWidth='180px';
+  el.replaceWith(inp); inp.focus(); inp.select();
+  function commit(){
+    const v=inp.value.trim();
+    inlineSave(itemId,'supplier',v);
+    const newEl=document.createElement('div');
+    newEl.style='position:relative;min-width:120px';
+    newEl.innerHTML=inlineSupplier(itemId,v);
+    inp.replaceWith(newEl.firstElementChild||inp);
+    // Re-render full cell properly
+    const row=document.querySelector(`tr[data-id="${itemId}"]`);
+    if(row){
+      const tds=row.querySelectorAll('td');
+      if(tds[4]) tds[4].innerHTML=inlineSupplier(itemId,v);
+    }
+    // Update supplier filter if new supplier
+    if(v){
+      const fltS=document.getElementById('fltSupplier');
+      const exists=[...fltS.options].some(o=>o.value.toUpperCase()===v.toUpperCase());
+      if(!exists){ const o=document.createElement('option'); o.value=v; o.textContent=v; fltS.appendChild(o); }
+    }
+  }
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') inp.blur(); if(e.key==='Escape'){inp.value=currentVal;inp.blur();} });
+}
+
+/* ── Export Preview ──────────────────────────────────────────── */
+function openExportPreview(){
+  const p=curProj(); if(!p){ toast('No project selected','error'); return; }
+  const items=getFilteredItems();   // ← use filtered items
+  const allItems=p.items||[];
+  const isFiltered=Object.values(S.filters).some(Boolean);
+  const body=document.getElementById('exportPreviewBody');
+
+  // Summary stats from filtered set
+  const ap=items.filter(i=>i.approval==='APPROVED').length;
+  const rv=items.filter(i=>i.approval==='UNDER REVIEW').length;
+  const pn=items.filter(i=>i.approval==='PENDING SUBMISSION').length;
+  const dl=items.filter(i=>i.delStatus==='DELIVERED').length;
+  const prDone=items.filter(i=>i.prNo).length;
+  const lpoDone=items.filter(i=>i.lpoNo).length;
+
+  // Active filter label
+  const filterDesc=[];
+  if(S.filters.approval) filterDesc.push(`Approval: <b>${S.filters.approval}</b>`);
+  if(S.filters.pr)       filterDesc.push(`PR: <b>${S.filters.pr}</b>`);
+  if(S.filters.lpo)      filterDesc.push(`LPO: <b>${S.filters.lpo}</b>`);
+  if(S.filters.del)      filterDesc.push(`Delivery: <b>${S.filters.del}</b>`);
+  if(S.filters.pool)     filterDesc.push(`Pool: <b>${POOL_TYPES.find(pt=>pt.id===S.filters.pool)?.label||S.filters.pool}</b>`);
+  if(S.filters.cat)      filterDesc.push(`Category: <b>${S.filters.cat}</b>`);
+  if(S.filters.supplier) filterDesc.push(`Supplier: <b>${S.filters.supplier}</b>`);
+  if(S.filters.search)   filterDesc.push(`Search: <b>"${S.filters.search}"</b>`);
+
+  // Pool breakdown tabs
+  const pools=POOL_TYPES.filter(pt=>items.some(i=>i.poolType===pt.id));
+
+  let tabHtml='<div class="prev-tabs">';
+  tabHtml+=`<button class="prev-tab active" onclick="switchPrevTab(this,'prev-summary')">📊 Summary</button>`;
+  pools.forEach(pt=>{
+    tabHtml+=`<button class="prev-tab" onclick="switchPrevTab(this,'prev-${pt.id}')">${pt.icon} ${pt.label.replace('Swimming Pool — ','SP ')}</button>`;
+  });
+  tabHtml+='</div>';
+
+  // Filter banner inside preview
+  const filterBanner = isFiltered ? `
+    <div style="background:rgba(212,160,23,.1);border:1px solid rgba(212,160,23,.3);border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:.78rem;color:var(--gold);display:flex;align-items:center;gap:8px;">
+      <i class="fas fa-filter"></i>
+      <span><b>Filtered export:</b> ${filterDesc.join('  ·  ')} — showing ${items.length} of ${allItems.length} items</span>
+    </div>` : '';
+
+  // Summary pane
+  let summaryPane=`<div class="prev-pane active" id="prev-summary">
+    <div class="prev-proj-hdr">
+      <div class="prev-proj-title">🏊 ${esc(p.name)}</div>
+      <div class="prev-proj-meta">
+        ${p.client?`<span>Client: <b>${esc(p.client)}</b></span>`:''}
+        ${p.contractor?`<span>Contractor: <b>${esc(p.contractor)}</b></span>`:''}
+        ${p.preparedBy?`<span>Prepared by: <b>${esc(p.preparedBy)}</b></span>`:''}
+        ${p.ref?`<span>Ref: <b>${esc(p.ref)}</b></span>`:''}
+        <span>Date: <b>${new Date().toLocaleDateString('en-GB')}</b></span>
+      </div>
+    </div>
+    ${filterBanner}
+    <div class="prev-summary-grid">
+      <div class="prev-sum-card"><div class="prev-sum-n">${items.length}</div><div class="prev-sum-l">${isFiltered?'Filtered Items':'Total Items'}</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n" style="color:var(--sa)">${ap}</div><div class="prev-sum-l">Approved</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n" style="color:var(--sr)">${rv}</div><div class="prev-sum-l">Under Review</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n" style="color:var(--sp)">${pn}</div><div class="prev-sum-l">Pending</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n" style="color:var(--sdel)">${dl}</div><div class="prev-sum-l">Delivered</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n" style="color:var(--spr)">${prDone}</div><div class="prev-sum-l">PR Raised</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n" style="color:var(--slpo)">${lpoDone}</div><div class="prev-sum-l">LPO Issued</div></div>
+      <div class="prev-sum-card"><div class="prev-sum-n">${pools.length}</div><div class="prev-sum-l">Pool Sections</div></div>
+    </div>
+    <div style="font-size:.78rem;font-weight:700;color:var(--text2);margin-bottom:10px">Breakdown by Pool / System Type</div>
+    <div class="prev-scroll">
+      <table class="prev-table">
+        <thead><tr><th>Pool / System</th><th>Total</th><th>Approved</th><th>Review</th><th>Pending</th><th>Delivered</th><th>PR Done</th><th>LPO Done</th></tr></thead>
+        <tbody>
+          ${POOL_TYPES.map(pt=>{
+            const pItems=items.filter(i=>i.poolType===pt.id);
+            if(!pItems.length) return '';
+            return `<tr>
+              <td style="font-weight:600">${pt.icon} ${esc(pt.label)}</td>
+              <td style="text-align:center;font-weight:700">${pItems.length}</td>
+              <td style="text-align:center;color:var(--sa)">${pItems.filter(i=>i.approval==='APPROVED').length}</td>
+              <td style="text-align:center;color:var(--sr)">${pItems.filter(i=>i.approval==='UNDER REVIEW').length}</td>
+              <td style="text-align:center;color:var(--sp)">${pItems.filter(i=>i.approval==='PENDING SUBMISSION').length}</td>
+              <td style="text-align:center;color:var(--sdel)">${pItems.filter(i=>i.delStatus==='DELIVERED').length}</td>
+              <td style="text-align:center;color:var(--spr)">${pItems.filter(i=>i.prNo).length}</td>
+              <td style="text-align:center;color:var(--slpo)">${pItems.filter(i=>i.lpoNo).length}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+
+  // Per-pool panes
+  let poolPanes='';
+  pools.forEach(pt=>{
+    const ptItems=items.filter(i=>i.poolType===pt.id);
+    poolPanes+=`<div class="prev-pane" id="prev-${pt.id}">
+      <div class="prev-proj-hdr" style="background:linear-gradient(135deg,${pt.color},rgba(0,0,0,.5))">
+        <div class="prev-proj-title">${pt.icon} ${esc(pt.label)}</div>
+        <div class="prev-proj-meta"><span>${ptItems.length} items</span></div>
+      </div>
+      <div class="prev-scroll">
+        <table class="prev-table">
+          <thead><tr>
+            <th>#</th><th>Ref</th><th>Description</th><th>Supplier</th>
+            <th>Category</th><th>Approval</th><th>Est.Qty</th>
+            <th>PR No.</th><th>PR Status</th>
+            <th>LPO No.</th><th>LPO Status</th><th>Delivery</th>
+          </tr></thead>
+          <tbody>
+            ${ptItems.map((it,idx)=>`<tr>
+              <td style="color:var(--text3);text-align:center">${idx+1}</td>
+              <td style="font-family:var(--mono);font-size:.7rem">${esc(it.ref||'—')}</td>
+              <td style="font-weight:600;max-width:180px">${esc(it.desc||'—')}</td>
+              <td style="font-size:.72rem">${esc(it.supplier||'—')}</td>
+              <td><span class="badge b-cat-${(it.cat||'').toLowerCase().split(' ')[0]}" style="font-size:.62rem">${esc(it.cat||'—')}</span></td>
+              <td><span class="badge ${badgeClass(it.approval)}" style="font-size:.62rem">${esc(it.approval||'—')}</span></td>
+              <td style="text-align:center;font-family:var(--mono)">${esc(it.estQty||'—')}</td>
+              <td style="font-family:var(--mono);font-size:.7rem">${esc(it.prNo||'—')}</td>
+              <td><span class="badge ${badgeClass(it.prStatus)}" style="font-size:.58rem">${esc(it.prStatus||'—')}</span></td>
+              <td style="font-family:var(--mono);font-size:.7rem">${esc(it.lpoNo||'—')}</td>
+              <td><span class="badge ${badgeClass(it.payStatus)}" style="font-size:.58rem">${esc(it.payStatus||'—')}</span></td>
+              <td><span class="badge ${badgeClass(it.delStatus)}" style="font-size:.58rem">${esc(it.delStatus||'—')}</span></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  });
+
+  body.innerHTML = tabHtml + summaryPane + poolPanes;
+  openOv('ovExportPreview');
+}
+
+function switchPrevTab(btn, paneId){
+  document.querySelectorAll('.prev-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.prev-pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  const pane=document.getElementById(paneId);
+  if(pane) pane.classList.add('active');
+}
+
+// ── TOAST ──────────────────────────────────────────────────────
+function toast(msg,type='info'){
+  const icons={success:'fa-circle-check',error:'fa-circle-xmark',info:'fa-circle-info'};
+  const colorMap={success:'var(--sa)',error:'var(--srej)',info:'var(--accent2)'};
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<i class="fas ${icons[type]||icons.info}" style="color:${colorMap[type]};flex-shrink:0"></i> ${esc(msg)}`;
+  document.getElementById('toastWrap').appendChild(el);
+  setTimeout(()=>el.classList.add('show'),40);
+  setTimeout(()=>{ el.classList.remove('show'); setTimeout(()=>el.remove(),400); },3000);
+}
+</script>
+</body>
+</html>
